@@ -2,6 +2,7 @@ package uk.ratracejoe.sdq.xslx;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -44,7 +45,9 @@ public class WorkbookDemographicExtractor {
     Row interventionSessionsRow = sheet.getRow(ROW_INTERVENTION_SESSIONS);
 
     AtomicInteger cellNum = new AtomicInteger(startingColumnNumber);
-    LocalDate dateOfBirth = readDateCell(answersRow, cellNum.getAndIncrement());
+    LocalDate dateOfBirth =
+        readDateCell(answersRow, cellNum.getAndIncrement())
+            .orElseThrow(() -> new SdqException("Date of Birth Missing"));
     Gender gender =
         readStringCell(
             answersRow, cellNum.getAndIncrement(), Gender::fromDisplay, Gender::defaultValue);
@@ -153,15 +156,14 @@ public class WorkbookDemographicExtractor {
         .orElse(WorkbookFormat.ORIGINAL);
   }
 
-  private LocalDate readDateCell(Row row, int cellNum) {
+  private Optional<LocalDate> readDateCell(Row row, int cellNum) {
     Cell cell = row.getCell(cellNum);
-    if (cell == null || cell.getCellType() == CellType.BLANK) {
-      return null;
-    }
-
-    Date date = cell.getDateCellValue();
-
-    return date.toInstant().atZone(ZoneOffset.UTC).toLocalDate();
+    return Optional.ofNullable(row.getCell(cellNum))
+        .filter(c -> cell.getCellType() != CellType.BLANK)
+        .map(Cell::getDateCellValue)
+        .map(Date::toInstant)
+        .map(d -> d.atZone(ZoneOffset.UTC))
+        .map(ZonedDateTime::toLocalDate);
   }
 
   private String readStringCell(Row row, int cellNum) {

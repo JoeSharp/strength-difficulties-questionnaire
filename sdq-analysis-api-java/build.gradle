@@ -4,7 +4,7 @@ plugins {
 }
 
 ext {
-	springBootVersion = '4.1.2'
+	springBootVersion = '4.1.4'
 	springDependencyVersion = '1.1.7'
 }
 
@@ -17,7 +17,7 @@ subprojects {
 	apply plugin: 'com.diffplug.spotless'
 
 	ext {
-		lombokVersion = '1.18.36'
+		lombokVersion = '1.18.48'
 	}
 
 	repositories {

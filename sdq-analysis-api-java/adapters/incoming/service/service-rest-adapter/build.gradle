@@ -22,10 +22,10 @@ dependencies {
 
     implementation 'org.springframework.boot:spring-boot-starter-web'
 
-    implementation("org.slf4j:slf4j-api:2.0.16") // Service
+    implementation("org.slf4j:slf4j-api:2.0.20") // Service
 
-    compileOnly 'org.projectlombok:lombok:1.18.36'
-    annotationProcessor 'org.projectlombok:lombok:1.18.36'
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
 }
 
 // This is here so that the PathVariables can be associated by variable name

@@ -8,9 +8,9 @@ dependencies {
     implementation project(":domain:ports:incoming:service")
     implementation project(":domain:ports:outgoing:repository")
     implementation project(":domain:ports:outgoing:parse-file")
-    testImplementation platform('org.junit:junit-bom:5.9.1')
+    testImplementation platform('org.junit:junit-bom:5.14.5')
     testImplementation 'org.junit.jupiter:junit-jupiter'
-    testImplementation 'org.assertj:assertj-core:3.26.3'
-    compileOnly 'org.projectlombok:lombok:1.18.36'
-    annotationProcessor 'org.projectlombok:lombok:1.18.36'
+    testImplementation 'org.assertj:assertj-core:3.27.7'
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
 }

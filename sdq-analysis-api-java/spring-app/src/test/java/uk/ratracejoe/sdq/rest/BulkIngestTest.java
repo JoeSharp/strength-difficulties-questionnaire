@@ -38,7 +38,39 @@ class BulkIngestTest {
   }
 
   @Test
-  void revisedSheet() {
+  void revisedSheetSept26() {
+    // When
+    ParsedFile file = fixtures.fileIngested("Master Data Record 14.09.26 revised.xlsx");
+    SdqClient sdqClient = client.getClient(file.sdqClient().clientId());
+
+    // Then
+    assertThat(sdqClient)
+        .extracting(SdqClient::disabilityTypes, list(DisabilityType.class))
+        .containsExactlyInAnyOrder(
+            DisabilityType.LEARNING,
+            DisabilityType.COGNITIVE_OR_MEMORY,
+            DisabilityType.MENTAL_HEALTH_CONDITION);
+    assertThat(sdqClient.aces())
+        .containsAllEntriesOf(
+            Map.of(
+                AceType.GENERIC, 6,
+                AceType.COMMUNITY, 4,
+                AceType.SOCIO_ECONOMIC, 2,
+                AceType.HEALTH, 8,
+                AceType.BEREAVEMENT, 4,
+                AceType.CHILD_WELFARE, 10));
+    assertThat(sdqClient)
+        .extracting(SdqClient::interventions, list(Intervention.class))
+        .extracting(Intervention::type, Intervention::sessions)
+        .containsExactlyInAnyOrder(
+            tuple(InterventionType.CCPT, 3),
+            tuple(InterventionType.PTP, 2),
+            tuple(InterventionType.CPRT, 8),
+            tuple(InterventionType.IA, 4));
+  }
+
+  @Test
+  void revisedSheetMay26() {
     // When
     ParsedFile file = fixtures.fileIngested("Master Data Record for 09.05.26 Revised.xlsx");
     SdqClient sdqClient = client.getClient(file.sdqClient().clientId());
