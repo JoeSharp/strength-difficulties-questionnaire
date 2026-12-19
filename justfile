@@ -78,6 +78,9 @@ build-java: copy-analysis-ui build-api-java
 build-rust:
     cargo build --manifest-path sdq-analysis-api-rust/app/Cargo.toml
 
+rust-dependencies:
+    cargo outdated --workspace --manifest-path {{ANALYSIS_API_MODULE_RUST}}/Cargo.toml
+
 build-go:
     cd {{SUBMISSION_API_MODULE_GO}} && go build -o dist/sdq-submission-api-go ./app
 
