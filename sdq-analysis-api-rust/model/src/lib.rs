@@ -481,9 +481,9 @@ pub struct SdqSubmissionSummary {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
-    pub last: u64,
-    pub delta: u64,
-    pub first: u64,
+    pub last: i64,
+    pub delta: i64,
+    pub first: i64,
 }
 
 #[derive(Serialize)]

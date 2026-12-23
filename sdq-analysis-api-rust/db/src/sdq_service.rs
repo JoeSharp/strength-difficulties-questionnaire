@@ -281,7 +281,7 @@ impl SdqService for SdqServiceSqlxImpl {
             .map(|(client_id, assessor, categories, postures, total)| {
                 let parse_progress = |value: Option<Value>| {
                     let values = value
-                        .map(serde_json::from_value::<HashMap<String, HashMap<String, u64>>>)
+                        .map(serde_json::from_value::<HashMap<String, HashMap<String, i64>>>)
                         .transpose()
                         .map_err(|e| SdqError::InternalError(e.to_string()))?
                         .unwrap_or_default();
@@ -316,7 +316,7 @@ impl SdqService for SdqServiceSqlxImpl {
                     posture_progress: parse_progress(postures)?,
                     total_difficulties: {
                         let progress = total
-                            .map(serde_json::from_value::<HashMap<String, u64>>)
+                            .map(serde_json::from_value::<HashMap<String, i64>>)
                             .transpose()
                             .map_err(|e| SdqError::InternalError(e.to_string()))?
                             .unwrap_or_default();
@@ -498,7 +498,7 @@ impl SdqService for SdqServiceSqlxImpl {
 
         let parse_progress = |value: Option<Value>| {
             let values = value
-                .map(serde_json::from_value::<HashMap<String, HashMap<String, u64>>>)
+                .map(serde_json::from_value::<HashMap<String, HashMap<String, i64>>>)
                 .transpose()
                 .map_err(|e| SdqError::InternalError(e.to_string()))?
                 .unwrap_or_default();
@@ -526,7 +526,7 @@ impl SdqService for SdqServiceSqlxImpl {
         };
         let total = row
             .2
-            .map(serde_json::from_value::<HashMap<String, u64>>)
+            .map(serde_json::from_value::<HashMap<String, i64>>)
             .transpose()
             .map_err(|e| SdqError::InternalError(e.to_string()))?
             .unwrap_or_default();

@@ -9,12 +9,77 @@ use sdq_db::{
 use sdq_model::DemographicField;
 use sdq_service::client::ClientService;
 use sdq_xslx::parser_service::ParserServiceXslxImpl;
-use serde_json::Value;
-use std::{path::Path, sync::Arc};
+use serde_json::{Value, json};
+use sqlx::{Pool, Postgres};
+use std::{env, path::Path, sync::Arc};
 
-mod common;
+use dotenvy::dotenv;
 
-use crate::common::test_db_pool;
+async fn test_db_pool() -> Pool<Postgres> {
+    dotenv().ok();
+
+    let url =
+        env::var("SDQ_TEST_DATABASE_URL").expect("SDQ_TEST_DATABASE_URL must be set for tests");
+
+    Pool::<Postgres>::connect(&url)
+        .await
+        .expect("failed to connect to test db")
+}
+
+async fn start_test_api() -> (String, tokio::task::JoinHandle<()>) {
+    let pool = test_db_pool().await;
+    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()).await.unwrap());
+    let state = AppState {
+        client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),
+        gbo_service: Arc::new(GboServiceSqlxImpl::new(pool.clone())),
+        goal_service: Arc::new(GoalServiceSqlxImpl::new(pool.clone())),
+        reporting_period_service: Arc::new(ReportingPeriodServiceSqlxImpl::new(pool.clone())),
+        sdq_service: Arc::new(SdqServiceSqlxImpl::new(pool.clone())),
+        statement_service: statement_service.clone(),
+        upload_service: Arc::new(UploadServiceSqlxImpl::new(pool)),
+        parse_service: Arc::new(ParserServiceXslxImpl::new(statement_service)),
+    };
+    let app = Router::new().nest("/api", build_api(state));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("test server should bind");
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+
+    (format!("http://{address}/api"), server)
+}
+
+async fn upload_workbook(client: &reqwest::Client, base_url: &str, filename: &str) -> String {
+    let workbook_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../example-spreadsheets")
+        .join(filename);
+    let workbook = std::fs::read(workbook_path).expect("example workbook should be readable");
+    let response = client
+        .post(format!("{base_url}/upload"))
+        .multipart(reqwest::multipart::Form::new().part(
+            "file",
+            reqwest::multipart::Part::bytes(workbook).file_name(filename.to_string()),
+        ))
+        .send()
+        .await
+        .expect("upload request should reach the API");
+    assert!(
+        response.status().is_success(),
+        "upload failed: {}",
+        response.text().await.unwrap()
+    );
+    let upload_result: Value = response
+        .json()
+        .await
+        .expect("upload response should be JSON");
+
+    upload_result[0]["sdqClient"]["clientId"]
+        .as_str()
+        .expect("upload response should contain the client ID")
+        .to_string()
+}
 
 #[tokio::test]
 async fn test_demographic_report() {
@@ -48,57 +113,9 @@ async fn test_demographic_report() {
 #[tokio::test]
 async fn test_upload_example_workbook_through_rest_api() {
     let filename = "Master Data Record 14.09.26 revised.xlsx";
-    let workbook_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../example-spreadsheets")
-        .join(filename);
-    let workbook = std::fs::read(workbook_path).expect("example workbook should be readable");
-
-    let pool = test_db_pool().await;
-    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()).await.unwrap());
-    let state = AppState {
-        client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),
-        gbo_service: Arc::new(GboServiceSqlxImpl::new(pool.clone())),
-        goal_service: Arc::new(GoalServiceSqlxImpl::new(pool.clone())),
-        reporting_period_service: Arc::new(ReportingPeriodServiceSqlxImpl::new(pool.clone())),
-        sdq_service: Arc::new(SdqServiceSqlxImpl::new(pool.clone())),
-        statement_service: statement_service.clone(),
-        upload_service: Arc::new(UploadServiceSqlxImpl::new(pool)),
-        parse_service: Arc::new(ParserServiceXslxImpl::new(statement_service.clone())),
-    };
-    let app = Router::new().nest("/api", build_api(state));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
-        .await
-        .expect("test server should bind");
-    let address = listener.local_addr().unwrap();
-    let server = tokio::spawn(async move {
-        axum::serve(listener, app).await.unwrap();
-    });
-
-    let base_url = format!("http://{address}/api");
+    let (base_url, server) = start_test_api().await;
     let client = reqwest::Client::new();
-    let upload_response = client
-        .post(format!("{base_url}/upload"))
-        .multipart(reqwest::multipart::Form::new().part(
-            "file",
-            reqwest::multipart::Part::bytes(workbook).file_name(filename),
-        ))
-        .send()
-        .await
-        .expect("upload request should reach the API");
-    assert!(
-        upload_response.status().is_success(),
-        "upload failed: {}",
-        upload_response.text().await.unwrap()
-    );
-    let upload_result: Value = upload_response
-        .json()
-        .await
-        .expect("upload response should be JSON");
-    let uploaded_client = &upload_result[0]["sdqClient"];
-    let client_id = uploaded_client["clientId"]
-        .as_str()
-        .expect("upload response should contain the client ID")
-        .to_string();
+    let client_id = upload_workbook(&client, &base_url, filename).await;
 
     let clients_response = client
         .get(format!("{base_url}/client"))
@@ -145,5 +162,94 @@ async fn test_upload_example_workbook_through_rest_api() {
         .await
         .expect("cleanup request should reach the API");
     assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
+async fn test_file_7_sdq_progress_through_rest_api() {
+    let filename = "Test File 7.xlsx";
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+    let client_id = upload_workbook(&client, &base_url, filename).await;
+
+    let progress_response = client
+        .get(format!("{base_url}/sdq/{client_id}/School/progress"))
+        .send()
+        .await
+        .expect("SDQ progress request should reach the API");
+    assert!(
+        progress_response.status().is_success(),
+        "SDQ progress request failed: {}",
+        progress_response.text().await.unwrap()
+    );
+    let progress: Value = progress_response
+        .json()
+        .await
+        .expect("SDQ progress response should be JSON");
+
+    assert_eq!(progress["assessor"], "School");
+    assert_eq!(
+        progress["categoryProgress"],
+        json!({
+            "Emotional": {"first": 6, "last": 4, "delta": -2},
+            "Peer": {"first": 3, "last": 4, "delta": 1},
+            "Conduct": {"first": 6, "last": 3, "delta": -3},
+            "HyperActivity": {"first": 6, "last": 4, "delta": -2},
+            "ProSocial": {"first": 4, "last": 7, "delta": 3}
+        })
+    );
+    assert_eq!(
+        progress["postureProgress"],
+        json!({
+            "Internalising": {"first": 9, "last": 8, "delta": -1},
+            "Externalising": {"first": 12, "last": 7, "delta": -5},
+            "ProSocial": {"first": 4, "last": 7, "delta": 3}
+        })
+    );
+    assert_eq!(
+        progress["totalDifficulties"],
+        json!({"first": 21, "last": 15, "delta": -6})
+    );
+
+    let delete_response = client
+        .delete(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("cleanup request should reach the API");
+    assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
+async fn test_reference_response_includes_categories_and_statements() {
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+
+    let response = client
+        .get(format!("{base_url}/reference"))
+        .send()
+        .await
+        .expect("reference request should reach the API");
+    assert!(response.status().is_success());
+    let reference: Value = response
+        .json()
+        .await
+        .expect("reference response should be JSON");
+
+    let categories = reference["categories"]
+        .as_array()
+        .expect("reference response should contain categories");
+    assert!(!categories.is_empty());
+    assert!(categories[0].get("category").is_some());
+    assert!(categories[0].get("posture").is_some());
+
+    let statements = reference["statements"]
+        .as_array()
+        .expect("reference response should contain statements");
+    assert!(!statements.is_empty());
+    assert!(statements[0].get("key").is_some());
+    assert!(statements[0].get("category").is_some());
+    assert!(statements[0].get("isTruePositive").is_some());
+
     server.abort();
 }
