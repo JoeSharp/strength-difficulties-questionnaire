@@ -20,7 +20,7 @@ export type ClientFile = {
   careExperience: string;
   interventions: Intervention[];
   aces: Record<string, number>;
-  fundingSource: string;
+  fundingSources: string[];
   submittedAt: string | null;
 };
 
@@ -37,7 +37,7 @@ export const EMPTY_CLIENT_FILE: ClientFile = {
   careExperience: "",
   interventions: [],
   aces: {},
-  fundingSource: "",
+  fundingSources: [],
   submittedAt: null,
 };
 

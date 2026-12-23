@@ -12,6 +12,19 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use uuid::Uuid;
 
+fn serialized_funding_sources(sources: &[FundingSource]) -> Result<Vec<String>, SdqError> {
+    sources
+        .iter()
+        .map(|source| {
+            serde_json::to_value(source)
+                .map_err(|e| SdqError::InternalError(e.to_string()))?
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| SdqError::InternalError("Invalid funding source".into()))
+        })
+        .collect()
+}
+
 impl From<SdqClientSqlRow> for SdqClient {
     fn from(raw: SdqClientSqlRow) -> Self {
         let disability_types: Vec<DisabilityType> = raw
@@ -24,6 +37,10 @@ impl From<SdqClientSqlRow> for SdqClient {
             .unwrap_or_default();
         let aces: HashMap<AceType, i32> = raw
             .aces
+            .and_then(|v| serde_json::from_value(v).ok())
+            .unwrap_or_default();
+        let funding_sources: Vec<FundingSource> = raw
+            .funding_sources
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default();
         SdqClient {
@@ -43,9 +60,7 @@ impl From<SdqClientSqlRow> for SdqClient {
             care_experience: raw
                 .care_experience
                 .and_then(|c| CareExperience::from_str(&c).ok()),
-            funding_source: raw
-                .funding_source
-                .and_then(|f| FundingSource::from_str(&f).ok()),
+            funding_sources,
             interventions,
             disability_types,
             aces,
@@ -77,7 +92,7 @@ pub struct SdqClientSqlRow {
     pub eal: Option<String>,
     pub disability_status: Option<String>,
     pub care_experience: Option<String>,
-    pub funding_source: Option<String>,
+    pub funding_sources: Option<Value>,
     pub interventions: Option<Value>,
     pub disability_types: Option<Value>,
     pub aces: Option<Value>,
@@ -111,11 +126,40 @@ impl ClientService for ClientServiceSqlxImpl {
         &self,
         field: DemographicField,
     ) -> Result<DemographicReport, SdqError> {
-        let column = demographic_column(&field);
-        let sql = &format!(
-            "SELECT {} as option, count(*) AS count, (round(100 * count(*) / (select count(*) from client), 2))::FLOAT8 as percentage FROM client GROUP BY {};",
-            column, column
-        );
+        let sql = if field == DemographicField::FundingSource {
+            r#"
+                SELECT
+                    fs.funding_source AS option,
+                    COUNT(DISTINCT fs.client_id) AS count,
+                    (
+                        ROUND(
+                            100 * COUNT(DISTINCT fs.client_id) /
+                                (SELECT COUNT(*) FROM client),
+                            2
+                        )
+                    )::FLOAT8 AS percentage
+                FROM funding_source fs
+                GROUP BY fs.funding_source
+            "#
+            .to_string()
+        } else {
+            let column = demographic_column(&field);
+            format!(
+                r#"
+                    SELECT
+                        {column} AS option,
+                        COUNT(*) AS count,
+                        (
+                            ROUND(
+                                100 * COUNT(*) / (SELECT COUNT(*) FROM client),
+                                2
+                            )
+                        )::FLOAT8 AS percentage
+                    FROM client
+                    GROUP BY {column}
+                "#
+            )
+        };
         let safe_sql = AssertSqlSafe(sql.as_str());
         sqlx::query_as::<_, RawDemographicCount>(safe_sql)
             .fetch_all(&self.pool)
@@ -166,7 +210,21 @@ impl ClientService for ClientServiceSqlxImpl {
                     .map(|_| format!("${}", placeholder.next_index()))
                     .collect();
 
-                conditions.push(format!("{} IN ({})", column, placeholders.join(", ")));
+                if filter.field == DemographicField::FundingSource {
+                    conditions.push(format!(
+                        r#"
+                            EXISTS (
+                                SELECT 1
+                                FROM funding_source fs
+                                WHERE fs.client_id = client_full.client_id
+                                  AND fs.funding_source IN ({})
+                            )
+                        "#,
+                        placeholders.join(", ")
+                    ));
+                } else {
+                    conditions.push(format!("{} IN ({})", column, placeholders.join(", ")));
+                }
                 for value in &filter.values {
                     values.push(value.clone());
                 }
@@ -238,8 +296,7 @@ impl ClientService for ClientServiceSqlxImpl {
             .map_err(|e| SdqError::InternalError(e.to_string()))?;
         let care_experience = serde_json::to_value(&client.care_experience)
             .map_err(|e| SdqError::InternalError(e.to_string()))?;
-        let funding_source = serde_json::to_value(&client.funding_source)
-            .map_err(|e| SdqError::InternalError(e.to_string()))?;
+        let funding_sources = serialized_funding_sources(&client.funding_sources)?;
 
         let mut transaction = self
             .pool
@@ -250,8 +307,8 @@ impl ClientService for ClientServiceSqlxImpl {
             r#"
             INSERT INTO client
                 (client_id, code_name, date_of_birth, gender, council, ethnicity, eal,
-                 disability_status, care_experience, funding_source)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                 disability_status, care_experience)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             "#,
         )
         .bind(client.client_id)
@@ -263,10 +320,24 @@ impl ClientService for ClientServiceSqlxImpl {
         .bind(eal.as_str())
         .bind(disability_status.as_str())
         .bind(care_experience.as_str())
-        .bind(funding_source.as_str())
         .execute(&mut *transaction)
         .await
         .map_err(|e| SdqError::Db(e.to_string()))?;
+
+        for funding_source in &funding_sources {
+            sqlx::query(
+                r#"
+                    INSERT INTO funding_source (client_id, funding_source)
+                    VALUES ($1, $2)
+                    ON CONFLICT DO NOTHING
+                "#,
+            )
+            .bind(client.client_id)
+            .bind(funding_source)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|e| SdqError::Db(e.to_string()))?;
+        }
 
         for disability_type in client.disability_types {
             let value = serde_json::to_value(disability_type)
@@ -283,7 +354,10 @@ impl ClientService for ClientServiceSqlxImpl {
         }
         for intervention in client.interventions {
             sqlx::query(
-                "INSERT INTO intervention_type (client_id, intervention_type, sessions) VALUES ($1, $2, $3)",
+                r#"
+                    INSERT INTO intervention_type (client_id, intervention_type, sessions)
+                    VALUES ($1, $2, $3)
+                "#,
             )
             .bind(client.client_id)
             .bind(intervention.r#type)
@@ -326,8 +400,7 @@ impl ClientService for ClientServiceSqlxImpl {
             .map_err(|e| SdqError::InternalError(e.to_string()))?;
         let care_experience = serde_json::to_value(&client.care_experience)
             .map_err(|e| SdqError::InternalError(e.to_string()))?;
-        let funding_source = serde_json::to_value(&client.funding_source)
-            .map_err(|e| SdqError::InternalError(e.to_string()))?;
+        let funding_sources = serialized_funding_sources(&client.funding_sources)?;
 
         let mut transaction = self
             .pool
@@ -344,8 +417,7 @@ impl ClientService for ClientServiceSqlxImpl {
                 ethnicity = COALESCE($6, ethnicity),
                 eal = COALESCE($7, eal),
                 disability_status = COALESCE($8, disability_status),
-                care_experience = COALESCE($9, care_experience),
-                funding_source = COALESCE($10, funding_source)
+                care_experience = COALESCE($9, care_experience)
             WHERE client_id = $1
             "#,
         )
@@ -358,7 +430,6 @@ impl ClientService for ClientServiceSqlxImpl {
         .bind(eal.as_str())
         .bind(disability_status.as_str())
         .bind(care_experience.as_str())
-        .bind(funding_source.as_str())
         .execute(&mut *transaction)
         .await
         .map_err(|e| SdqError::Db(e.to_string()))?;
@@ -367,6 +438,26 @@ impl ClientService for ClientServiceSqlxImpl {
                 "Unknown client: {}",
                 client.client_id
             )));
+        }
+
+        sqlx::query("DELETE FROM funding_source WHERE client_id = $1")
+            .bind(client.client_id)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|e| SdqError::Db(e.to_string()))?;
+        for funding_source in &funding_sources {
+            sqlx::query(
+                r#"
+                    INSERT INTO funding_source (client_id, funding_source)
+                    VALUES ($1, $2)
+                    ON CONFLICT DO NOTHING
+                "#,
+            )
+            .bind(client.client_id)
+            .bind(funding_source)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|e| SdqError::Db(e.to_string()))?;
         }
 
         sqlx::query("DELETE FROM disability_type WHERE client_id = $1")
@@ -394,7 +485,10 @@ impl ClientService for ClientServiceSqlxImpl {
             .map_err(|e| SdqError::Db(e.to_string()))?;
         for intervention in client.interventions {
             sqlx::query(
-                "INSERT INTO intervention_type (client_id, intervention_type, sessions) VALUES ($1, $2, $3)",
+                r#"
+                    INSERT INTO intervention_type (client_id, intervention_type, sessions)
+                    VALUES ($1, $2, $3)
+                "#,
             )
             .bind(client.client_id)
             .bind(intervention.r#type)

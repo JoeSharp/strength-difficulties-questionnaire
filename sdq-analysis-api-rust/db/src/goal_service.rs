@@ -132,10 +132,31 @@ impl GoalService for GoalServiceSqlxImpl {
                 sdq_model::DemographicField::EAL => "c.eal",
                 sdq_model::DemographicField::DisabilityStatus => "c.disability_status",
                 sdq_model::DemographicField::CareExperience => "c.care_experience",
-                sdq_model::DemographicField::FundingSource => "c.funding_source",
+                sdq_model::DemographicField::FundingSource => {
+                    sql.push_str(&format!(
+                        r#"
+                            AND EXISTS (
+                                SELECT 1
+                                FROM funding_source fs
+                                WHERE fs.client_id = s.client_id
+                                  AND fs.funding_source = ANY(${next_parameter})
+                            )
+                        "#
+                    ));
+                    filter_values.push(filter.values.clone());
+                    next_parameter += 1;
+                    continue;
+                }
                 sdq_model::DemographicField::DisabilityType => {
                     sql.push_str(&format!(
-                        " AND EXISTS (SELECT 1 FROM disability_type d WHERE d.client_id = s.client_id AND d.disability_type = ANY(${next_parameter}))"
+                        r#"
+                            AND EXISTS (
+                                SELECT 1
+                                FROM disability_type d
+                                WHERE d.client_id = s.client_id
+                                  AND d.disability_type = ANY(${next_parameter})
+                            )
+                        "#
                     ));
                     filter_values.push(filter.values.clone());
                     next_parameter += 1;
@@ -143,7 +164,14 @@ impl GoalService for GoalServiceSqlxImpl {
                 }
                 sdq_model::DemographicField::ACES => {
                     sql.push_str(&format!(
-                        " AND EXISTS (SELECT 1 FROM aces a WHERE a.client_id = s.client_id AND a.ace_type = ANY(${next_parameter}))"
+                        r#"
+                            AND EXISTS (
+                                SELECT 1
+                                FROM aces a
+                                WHERE a.client_id = s.client_id
+                                  AND a.ace_type = ANY(${next_parameter})
+                            )
+                        "#
                     ));
                     filter_values.push(filter.values.clone());
                     next_parameter += 1;
@@ -151,7 +179,14 @@ impl GoalService for GoalServiceSqlxImpl {
                 }
                 sdq_model::DemographicField::InterventionType => {
                     sql.push_str(&format!(
-                        " AND EXISTS (SELECT 1 FROM intervention_type i WHERE i.client_id = s.client_id AND i.intervention_type = ANY(${next_parameter}))"
+                        r#"
+                            AND EXISTS (
+                                SELECT 1
+                                FROM intervention_type i
+                                WHERE i.client_id = s.client_id
+                                  AND i.intervention_type = ANY(${next_parameter})
+                            )
+                        "#
                     ));
                     filter_values.push(filter.values.clone());
                     next_parameter += 1;

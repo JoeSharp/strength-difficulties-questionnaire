@@ -19,7 +19,7 @@ type SdqClient struct {
 	CareExperience            *string        `json:"careExperience,omitempty"`
 	Interventions             []Intervention `json:"interventions,omitempty"`
 	Aces                      map[string]int `json:"aces,omitempty"`
-	FundingSource             *string        `json:"fundingSource,omitempty"`
+	FundingSources            []string       `json:"fundingSources,omitempty"`
 	SubmittedAt               *time.Time     `json:"submittedAt,omitempty"`
 }
 

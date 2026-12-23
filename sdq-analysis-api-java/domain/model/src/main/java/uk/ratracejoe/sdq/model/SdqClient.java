@@ -22,5 +22,5 @@ public record SdqClient(
     CareExperience careExperience,
     List<Intervention> interventions,
     Map<AceType, Integer> aces,
-    FundingSource fundingSource,
+    List<FundingSource> fundingSources,
     Instant submittedAt) {}

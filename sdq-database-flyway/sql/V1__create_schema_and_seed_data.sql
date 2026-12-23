@@ -35,6 +35,7 @@ CREATE TABLE intervention_type (
     client_id UUID NOT NULL,
     intervention_type TEXT NOT NULL,
     sessions INT,
+    CONSTRAINT pk_intervention_type PRIMARY KEY (client_id, intervention_type),
     CONSTRAINT fk_client_intervention_type
         FOREIGN KEY (client_id) REFERENCES client (client_id) ON DELETE CASCADE
 );
@@ -43,10 +44,20 @@ CREATE INDEX idx_intervention_type_client_id ON intervention_type (client_id);
 CREATE TABLE disability_type (
     client_id UUID NOT NULL,
     disability_type TEXT NOT NULL,
+    CONSTRAINT pk_disability_type PRIMARY KEY (client_id, disability_type),
     CONSTRAINT fk_client_disability_type
         FOREIGN KEY (client_id) REFERENCES client (client_id) ON DELETE CASCADE
 );
 CREATE INDEX idx_disability_type_client_id ON disability_type (client_id);
+
+CREATE TABLE funding_source (
+    client_id UUID NOT NULL,
+    funding_source TEXT NOT NULL,
+    CONSTRAINT pk_funding_source PRIMARY KEY (client_id, funding_source),
+    CONSTRAINT fk_funding_source_client
+        FOREIGN KEY (client_id) REFERENCES client (client_id) ON DELETE CASCADE
+);
+CREATE INDEX idx_funding_source_client_id ON funding_source (client_id);
 
 CREATE TABLE aces (
     client_id UUID NOT NULL,

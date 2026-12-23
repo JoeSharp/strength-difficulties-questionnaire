@@ -61,10 +61,13 @@ const OPTIONS = {
     ["KINSHIP", "Kinship"],
     ["UNKNOWN", "Unknown"],
   ],
-  fundingSource: [
+  fundingSources: [
     ["EHCP", "EHCP"],
     ["PEP", "PEP"],
     ["ASGSF", "ASGSF"],
+    ["TALC", "TALC"],
+    ["PUPIL_PREMIUM_PLUS", "Pupil Premium Plus (PP+)"],
+    ["SOCIAL_CARE", "Social Care"],
     ["PRIVATE", "Private"],
     ["OTHER_CHARITABLE", "Other charitable"],
     ["SUBSIDISED_SESSION_FUND", "Subsidised Session Fund"],
@@ -189,7 +192,7 @@ function CreateClient() {
             String(values.get("interventionType") ?? ""),
           ),
           aces: parseAces(String(values.get("aces") ?? "")),
-          fundingSource: String(values.get("fundingSource") ?? ""),
+          fundingSources: values.getAll("fundingSources").map(String),
         },
         {
           onSuccess: () => {
@@ -301,7 +304,7 @@ function CreateClient() {
               ["eal", "English as an additional language"],
               ["disabilityStatus", "Disability status"],
               ["careExperience", "Care experience"],
-              ["fundingSource", "Funding source"],
+              ["fundingSources", "Funding sources"],
             ] as const
           ).map(([name, label]) => (
             <div
@@ -313,11 +316,19 @@ function CreateClient() {
                 id={`client-${name}`}
                 name={name}
                 className="client-form-select"
+                multiple={name === "fundingSources"}
+                size={name === "fundingSources" ? 5 : undefined}
                 required
                 value={
                   name === "disabilityStatus" ? disabilityStatus : undefined
                 }
-                defaultValue={name === "disabilityStatus" ? undefined : ""}
+                defaultValue={
+                  name === "disabilityStatus"
+                    ? undefined
+                    : name === "fundingSources"
+                      ? []
+                      : ""
+                }
                 onChange={
                   name === "disabilityStatus"
                     ? (event) => {
@@ -340,7 +351,9 @@ function CreateClient() {
                     : undefined
                 }
               >
-                <option value="">Select {label.toLowerCase()}...</option>
+                {name !== "fundingSources" && (
+                  <option value="">Select {label.toLowerCase()}...</option>
+                )}
                 {OPTIONS[name].map(([value, optionLabel]) => (
                   <option key={value} value={value}>
                     {optionLabel}

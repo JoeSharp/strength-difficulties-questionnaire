@@ -100,7 +100,9 @@ public class SdqRepositoryImpl implements SdqRepository {
     params.put("assessors", assessors.stream().map(Assessor::name).toList());
     ClientRepositoryImpl.addFilters(params, filters);
     return jdbcClient
-        .sql(String.format("SELECT * FROM sdq_progress_view %s", whereClause(conditions)))
+        .sql(
+            String.format(
+                "SELECT * FROM sdq_progress_view view_client %s", whereClause(conditions)))
         .params(params)
         .query(
             (rs, rowNum) -> {
@@ -146,7 +148,8 @@ public class SdqRepositoryImpl implements SdqRepository {
     params.put("assessors", assessors.stream().map(Assessor::name).toList());
     ClientRepositoryImpl.addFilters(params, filters);
     return jdbcClient
-        .sql(String.format("SELECT * FROM sdq_summary_view %s", whereClause(conditions)))
+        .sql(
+            String.format("SELECT * FROM sdq_summary_view view_client %s", whereClause(conditions)))
         .params(params)
         .query(
             (rs, rowNum) -> {

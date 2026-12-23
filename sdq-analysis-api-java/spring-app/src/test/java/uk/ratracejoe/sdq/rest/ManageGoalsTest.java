@@ -74,7 +74,7 @@ class ManageGoalsTest {
             .careExperience(CareExperience.YES_ADOPTED)
             .disabilityTypes(List.of(DisabilityType.LEARNING))
             .disabilityStatus(DisabilityStatus.DISABILITY)
-            .fundingSource(FundingSource.EHCP)
+            .fundingSources(List.of(FundingSource.EHCP))
             .aces(Map.of(AceType.GENERIC, 2))
             .build();
     SdqClient sdqClient = this.client.createClient(toCreate);

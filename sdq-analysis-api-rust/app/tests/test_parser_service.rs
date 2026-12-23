@@ -59,7 +59,7 @@ async fn test_xslx_parser_original() {
     );
     let expected_aces: HashMap<AceType, i32> = [(AceType::Generic, 3)].into_iter().collect();
     assert_eq!(parsed.client.aces, expected_aces);
-    assert_eq!(parsed.client.funding_source, Some(FundingSource::ASGSF));
+    assert_eq!(parsed.client.funding_sources, vec![FundingSource::ASGSF]);
 }
 
 #[tokio::test]

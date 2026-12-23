@@ -13,7 +13,7 @@ export type SdqClient = {
   careExperience?: string;
   interventions?: { type: string; sessions: number }[];
   aces?: Record<string, number>;
-  fundingSource?: string;
+  fundingSources?: string[];
   submittedAt?: string;
 };
 type ClientApi = {

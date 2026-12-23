@@ -24,8 +24,9 @@ function ClientPage() {
       <p>Ethnicity: {client.ethnicity}</p>
       <p>EAL: {client.englishAdditionalLanguage}</p>
       <p>Disability status: {client.disabilityStatus}</p>
+      <p>Disability Types: {client.disabilityTypes?.join(", ")}</p>
       <p>Care experience: {client.careExperience}</p>
-      <p>Funding source: {client.fundingSource}</p>
+      <p>Funding sources: {client.fundingSources?.join(", ")}</p>
       <h3>Goals</h3>
       <ul>
         {goals.map((g) => (
@@ -40,14 +41,19 @@ function ClientPage() {
           const form = e.currentTarget;
           const data = new FormData(form);
           createGoal.mutate(
-            { type: data.get("type") as string, description: data.get("description") as string },
+            {
+              type: data.get("type") as string,
+              description: data.get("description") as string,
+            },
             { onSuccess: () => form.reset() },
           );
         }}
       >
         <input name="type" placeholder="Type" required />
         <input name="description" placeholder="Description" required />
-        <button type="submit" disabled={createGoal.isPending}>Add goal</button>
+        <button type="submit" disabled={createGoal.isPending}>
+          Add goal
+        </button>
         {createGoal.isError && <p>{createGoal.error.message}</p>}
       </form>
     </div>

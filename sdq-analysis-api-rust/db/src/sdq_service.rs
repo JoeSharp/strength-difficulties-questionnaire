@@ -205,16 +205,46 @@ impl SdqService for SdqServiceSqlxImpl {
                     format!("c.care_experience = ANY(${parameter})")
                 }
                 DemographicField::FundingSource => {
-                    format!("c.funding_source = ANY(${parameter})")
+                    format!(
+                        r#"
+                            EXISTS (
+                                SELECT 1
+                                FROM funding_source fs
+                                WHERE fs.client_id = c.client_id
+                                  AND fs.funding_source = ANY(${parameter})
+                            )
+                        "#
+                    )
                 }
                 DemographicField::DisabilityType => format!(
-                    "EXISTS (SELECT 1 FROM disability_type d WHERE d.client_id = p.client_id AND d.disability_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM disability_type d
+                            WHERE d.client_id = p.client_id
+                              AND d.disability_type = ANY(${parameter})
+                        )
+                    "#
                 ),
                 DemographicField::ACES => format!(
-                    "EXISTS (SELECT 1 FROM aces a WHERE a.client_id = p.client_id AND a.ace_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM aces a
+                            WHERE a.client_id = p.client_id
+                              AND a.ace_type = ANY(${parameter})
+                        )
+                    "#
                 ),
                 DemographicField::InterventionType => format!(
-                    "EXISTS (SELECT 1 FROM intervention_type i WHERE i.client_id = p.client_id AND i.intervention_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM intervention_type i
+                            WHERE i.client_id = p.client_id
+                              AND i.intervention_type = ANY(${parameter})
+                        )
+                    "#
                 ),
             };
             sql.push_str(" AND ");
@@ -341,16 +371,46 @@ impl SdqService for SdqServiceSqlxImpl {
                     format!("c.care_experience = ANY(${parameter})")
                 }
                 DemographicField::FundingSource => {
-                    format!("c.funding_source = ANY(${parameter})")
+                    format!(
+                        r#"
+                            EXISTS (
+                                SELECT 1
+                                FROM funding_source fs
+                                WHERE fs.client_id = c.client_id
+                                  AND fs.funding_source = ANY(${parameter})
+                            )
+                        "#
+                    )
                 }
                 DemographicField::DisabilityType => format!(
-                    "EXISTS (SELECT 1 FROM disability_type d WHERE d.client_id = v.client_id AND d.disability_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM disability_type d
+                            WHERE d.client_id = v.client_id
+                              AND d.disability_type = ANY(${parameter})
+                        )
+                    "#
                 ),
                 DemographicField::ACES => format!(
-                    "EXISTS (SELECT 1 FROM aces a WHERE a.client_id = v.client_id AND a.ace_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM aces a
+                            WHERE a.client_id = v.client_id
+                              AND a.ace_type = ANY(${parameter})
+                        )
+                    "#
                 ),
                 DemographicField::InterventionType => format!(
-                    "EXISTS (SELECT 1 FROM intervention_type i WHERE i.client_id = v.client_id AND i.intervention_type = ANY(${parameter}))"
+                    r#"
+                        EXISTS (
+                            SELECT 1
+                            FROM intervention_type i
+                            WHERE i.client_id = v.client_id
+                              AND i.intervention_type = ANY(${parameter})
+                        )
+                    "#
                 ),
             };
             sql.push_str(" AND ");

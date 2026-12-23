@@ -238,8 +238,14 @@ pub enum FundingSource {
     EHCP,
     PEP,
     ASGSF,
+    TALC,
     #[strum(serialize = "PRIVATE", to_string = "Private")]
     Private,
+    #[strum(serialize = "PP+")]
+    PupilPremiumPlus,
+    #[strum(serialize = "SOCIAL_CARE", to_string = "Social Care")]
+    SocialCare,
+    #[strum(serialize = "OTHER_CHARITABLE", to_string = "Other Charitable")]
     OtherCharitable,
     #[strum(
         serialize = "SUBSIDISED_SESSION_FUND",
@@ -377,7 +383,7 @@ pub struct SdqClient {
     pub eal: Option<EnglishAsAdditionalLanguage>,
     pub disability_status: Option<DisabilityStatus>,
     pub care_experience: Option<CareExperience>,
-    pub funding_source: Option<FundingSource>,
+    pub funding_sources: Vec<FundingSource>,
     pub interventions: Vec<Intervention>,
     pub disability_types: Vec<DisabilityType>,
     pub aces: HashMap<AceType, i32>,

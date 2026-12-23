@@ -35,7 +35,7 @@ impl UploadService for UploadServiceSqlxImpl {
         let eal = db_enum!(&client.eal);
         let disability_status = db_enum!(&client.disability_status);
         let care_experience = db_enum!(&client.care_experience);
-        let funding_source = db_enum!(&client.funding_source);
+        let funding_sources = &client.funding_sources;
 
         let mut transaction = self
             .pool
@@ -46,8 +46,8 @@ impl UploadService for UploadServiceSqlxImpl {
             r#"
             INSERT INTO client
                 (client_id, code_name, date_of_birth, gender, council, ethnicity, eal,
-                 disability_status, care_experience, funding_source)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                 disability_status, care_experience)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             "#,
         )
         .bind(client.client_id)
@@ -59,10 +59,26 @@ impl UploadService for UploadServiceSqlxImpl {
         .bind(eal.as_deref())
         .bind(disability_status.as_deref())
         .bind(care_experience.as_deref())
-        .bind(funding_source.as_deref())
         .execute(&mut *transaction)
         .await
         .map_err(|e| SdqError::Db(e.to_string()))?;
+
+        for source in funding_sources {
+            let value = db_enum!(source)
+                .ok_or_else(|| SdqError::InternalError("Invalid funding source".into()))?;
+            sqlx::query(
+                r#"
+                    INSERT INTO funding_source (client_id, funding_source)
+                    VALUES ($1, $2)
+                    ON CONFLICT DO NOTHING
+                "#,
+            )
+            .bind(client.client_id)
+            .bind(value)
+            .execute(&mut *transaction)
+            .await
+            .map_err(|e| SdqError::Db(e.to_string()))?;
+        }
 
         for disability_type in &client.disability_types {
             let value = db_enum!(disability_type)
@@ -76,7 +92,10 @@ impl UploadService for UploadServiceSqlxImpl {
         }
         for intervention in &client.interventions {
             sqlx::query(
-                "INSERT INTO intervention_type (client_id, intervention_type, sessions) VALUES ($1, $2, $3)",
+                r#"
+                    INSERT INTO intervention_type (client_id, intervention_type, sessions)
+                    VALUES ($1, $2, $3)
+                "#,
             )
             .bind(client.client_id)
             .bind(&intervention.r#type)
@@ -121,7 +140,10 @@ impl UploadService for UploadServiceSqlxImpl {
         for reporting_period in &file.sdq {
             let period = &reporting_period.period;
             sqlx::query(
-                "INSERT INTO reporting_period (period_id, client_id, period_date) VALUES ($1, $2, $3)",
+                r#"
+                    INSERT INTO reporting_period (period_id, client_id, period_date)
+                    VALUES ($1, $2, $3)
+                "#,
             )
             .bind(period.period_id)
             .bind(period.client_id)
@@ -133,7 +155,10 @@ impl UploadService for UploadServiceSqlxImpl {
             for submission in reporting_period.sdq.values() {
                 for score in &submission.scores {
                     sqlx::query(
-                        "INSERT INTO sdq (period_id, assessor, statement, score) VALUES ($1, $2, $3, $4)",
+                        r#"
+                            INSERT INTO sdq (period_id, assessor, statement, score)
+                            VALUES ($1, $2, $3, $4)
+                        "#,
                     )
                     .bind(submission.period_id)
                     .bind(submission.assessor.to_string())
@@ -157,7 +182,10 @@ impl UploadService for UploadServiceSqlxImpl {
                 SdqError::InvalidInput("GBO submission is missing assessor".into())
             })?;
             sqlx::query(
-                "INSERT INTO gbo_score (goal_id, period_date, assessor, score) VALUES ($1, $2, $3, $4)",
+                r#"
+                    INSERT INTO gbo_score (goal_id, period_date, assessor, score)
+                    VALUES ($1, $2, $3, $4)
+                "#,
             )
             .bind(goal_id)
             .bind(period)

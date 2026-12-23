@@ -46,7 +46,9 @@ export const DEMOGRAPHIC_GETTERS: Record<DemographicField, DemographicGetter> =
         .map(([key, value]) => `${getLabel("ACES", key)}: ${value}`)
         .join(", "),
     FundingSource: (client, getLabel) =>
-      getLabel("FundingSource", client.fundingSource),
+      client.fundingSources
+        .map((source) => getLabel("FundingSource", source))
+        .join(", "),
   };
 
 export type DemographicFilter = {

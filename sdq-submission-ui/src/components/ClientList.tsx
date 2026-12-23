@@ -40,7 +40,7 @@ function ClientList() {
                 <th>{client.englishAdditionalLanguage}</th>
                 <th>{client.disabilityStatus}</th>
                 <th>{client.careExperience}</th>
-                <th>{client.fundingSource}</th>
+                <th>{client.fundingSources?.join(", ")}</th>
               </tr>
             ))}
           </tbody>

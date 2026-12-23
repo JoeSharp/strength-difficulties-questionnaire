@@ -122,12 +122,12 @@ public class WorkbookDemographicExtractor {
         aces.put(aceType, aceScore);
       }
     }
-    FundingSource fundingSource =
-        readStringCell(
-            answersRow,
-            cellNum.getAndIncrement(),
-            FundingSource::fromDisplay,
-            FundingSource::defaultValue);
+    List<FundingSource> fundingSources =
+        IntStream.range(cellNum.get(), answersRow.getLastCellNum())
+            .mapToObj(cellNumber -> readStringCell(answersRow, cellNumber))
+            .filter(value -> !value.isBlank())
+            .map(FundingSource::fromDisplay)
+            .toList();
 
     return new SdqClient(
         UUID.randomUUID(),
@@ -142,7 +142,7 @@ public class WorkbookDemographicExtractor {
         careExperience,
         interventions,
         aces,
-        fundingSource,
+        fundingSources,
         null);
   }
 

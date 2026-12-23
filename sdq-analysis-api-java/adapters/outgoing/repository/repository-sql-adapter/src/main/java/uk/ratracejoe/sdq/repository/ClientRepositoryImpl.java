@@ -21,6 +21,7 @@ import uk.ratracejoe.sdq.model.demographics.*;
 public class ClientRepositoryImpl implements ClientRepository {
   private final JdbcClient jdbcClient;
   private final DisabilityTypeRepositoryImpl disabilityTypeRepository;
+  private final FundingSourceRepositoryImpl fundingSourceRepository;
   private final InterventionRepositoryImpl interventionRepository;
   private final AcesRepositoryImpl acesRepository;
 
@@ -28,6 +29,7 @@ public class ClientRepositoryImpl implements ClientRepository {
     this.jdbcClient = jdbcClient;
     this.disabilityTypeRepository = new DisabilityTypeRepositoryImpl(jdbcClient);
     this.interventionRepository = new InterventionRepositoryImpl(jdbcClient);
+    this.fundingSourceRepository = new FundingSourceRepositoryImpl(jdbcClient);
     this.acesRepository = new AcesRepositoryImpl(jdbcClient);
   }
 
@@ -60,10 +62,6 @@ public class ClientRepositoryImpl implements ClientRepository {
     Optional.ofNullable(client.careExperience())
         .map(CareExperience::name)
         .ifPresent(addField.apply("care_experience"));
-    Optional.ofNullable(client.fundingSource())
-        .map(FundingSource::name)
-        .ifPresent(addField.apply("funding_source"));
-
     StringBuilder sql = new StringBuilder();
     sql.append("INSERT INTO client (");
     String fieldNames = String.join(",", fields);
@@ -74,6 +72,7 @@ public class ClientRepositoryImpl implements ClientRepository {
     sql.append(")");
     jdbcClient.sql(sql.toString()).params(params).update();
 
+    fundingSourceRepository.save(clientId, client.fundingSources());
     Optional.ofNullable(client.interventions())
         .ifPresent(its -> its.forEach(it -> interventionRepository.save(clientId, it)));
     Optional.ofNullable(client.disabilityTypes())
@@ -85,7 +84,10 @@ public class ClientRepositoryImpl implements ClientRepository {
 
   @Override
   public DemographicReport getDemographicReport(DemographicField demographic) {
-    String sql = getDemographicReportSQL(demographic);
+    String sql =
+        demographic == DemographicField.FundingSource
+            ? "SELECT funding_source, count(DISTINCT client_id) AS count, round(100 * count(DISTINCT client_id) / (select count(*) from client), 2) as percentage FROM funding_source GROUP BY funding_source"
+            : getDemographicReportSQL(demographic);
 
     List<DemographicCount> counts =
         jdbcClient
@@ -158,10 +160,9 @@ public class ClientRepositoryImpl implements ClientRepository {
         Optional.ofNullable(rs.getString("care_experience"))
             .map(CareExperience::valueOf)
             .orElseGet(CareExperience::defaultValue);
-    FundingSource fundingSource =
-        Optional.ofNullable(rs.getString("funding_source"))
-            .map(FundingSource::valueOf)
-            .orElseGet(FundingSource::defaultValue);
+    String fundingSourcesJson = rs.getString("funding_sources");
+    List<FundingSource> fundingSources =
+        parseJson(fundingSourcesJson, new TypeReference<>() {}, Collections::emptyList);
 
     String interventionsJson = rs.getString("interventions");
     List<Intervention> interventions =
@@ -188,7 +189,7 @@ public class ClientRepositoryImpl implements ClientRepository {
         careExperience,
         interventions,
         aces,
-        fundingSource,
+        fundingSources,
         submittedAt == null ? null : submittedAt.toInstant());
   }
 
@@ -211,6 +212,7 @@ public class ClientRepositoryImpl implements ClientRepository {
         .ifPresent(
             aces ->
                 aces.forEach((key, value) -> acesRepository.save(client.clientId(), key, value)));
+    fundingSourceRepository.save(client.clientId(), client.fundingSources());
 
     return jdbcClient
         .sql(updateSQL())
@@ -236,9 +238,6 @@ public class ClientRepositoryImpl implements ClientRepository {
         .param(
             "care_experience",
             Optional.ofNullable(client.careExperience()).orElseGet(existing::careExperience).name())
-        .param(
-            "funding_source",
-            Optional.ofNullable(client.fundingSource()).orElseGet(existing::fundingSource).name())
         .param("client_id", client.clientId())
         .update();
   }
@@ -260,8 +259,7 @@ public class ClientRepositoryImpl implements ClientRepository {
           "ethnicity",
           "eal",
           "disability_status",
-          "care_experience",
-          "funding_source");
+          "care_experience");
 
   static String updateSQL() {
     StringBuilder sb = new StringBuilder();
@@ -283,6 +281,7 @@ public class ClientRepositoryImpl implements ClientRepository {
       case EAL -> "eal";
       case DisabilityStatus -> "disability_status";
       case CareExperience -> "care_experience";
+        // Used as the named parameter for normalized funding-source filters.
       case FundingSource -> "funding_source";
       case DisabilityType, InterventionType, ACES ->
           throw new IllegalArgumentException(
@@ -331,17 +330,27 @@ public class ClientRepositoryImpl implements ClientRepository {
             FROM aces a
             JOIN client c ON c.client_id = a.client_id
             GROUP BY a.client_id
+        ),
+        funding_sources AS (
+            SELECT
+                fs.client_id,
+                jsonb_agg(fs.funding_source) AS funding_sources
+            FROM funding_source fs
+            JOIN client c ON c.client_id = fs.client_id
+            GROUP BY fs.client_id
         )
         SELECT
             c.*,
             it.interventions,
             dt.disability_types,
-            a.aces
+            a.aces,
+            fs.funding_sources
         FROM client c
         LEFT JOIN intervention_types it ON it.client_id = c.client_id
         LEFT JOIN disability_types dt ON dt.client_id = c.client_id
-        LEFT JOIN aces a ON a.client_id = c.client_id;
-                """,
+        LEFT JOIN aces a ON a.client_id = c.client_id
+        LEFT JOIN funding_sources fs ON fs.client_id = c.client_id;
+        """,
         clientSelectSql);
   }
 
@@ -374,16 +383,19 @@ public class ClientRepositoryImpl implements ClientRepository {
     return fields.stream()
         .map(DemographicFilter::field)
         .filter(ClientRepositoryImpl::isClientColumnField)
-        .map(ClientRepositoryImpl::demographicColumn)
-        .map(column -> String.format("%s.%s IN (:%s)", tableAlias, column, column));
+        .map(
+            field ->
+                field == DemographicField.FundingSource
+                    ? String.format(
+                        "EXISTS (SELECT 1 FROM funding_source fs WHERE fs.client_id = %s.client_id AND fs.funding_source IN (:%s))",
+                        tableAlias, demographicColumn(field))
+                    : String.format(
+                        "%s.%s IN (:%s)",
+                        tableAlias, demographicColumn(field), demographicColumn(field)));
   }
 
   public static Stream<String> filterSelectWhere(List<DemographicFilter> fields) {
-    return fields.stream()
-        .map(DemographicFilter::field)
-        .filter(ClientRepositoryImpl::isClientColumnField)
-        .map(ClientRepositoryImpl::demographicColumn)
-        .map(column -> String.format("%s IN (:%s)", column, column));
+    return filterSelectWhere("view_client", fields);
   }
 
   private static boolean isClientColumnField(DemographicField field) {

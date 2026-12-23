@@ -21,6 +21,13 @@ disability_types AS (
     FROM disability_type dt
     GROUP BY dt.client_id
 ),
+funding_sources AS (
+    SELECT
+        dt.client_id,
+        jsonb_agg(dt.funding_source) AS funding_sources
+    FROM funding_source dt
+    GROUP BY dt.client_id
+),
 aces AS (
     SELECT
         a.client_id,
@@ -42,10 +49,12 @@ SELECT
     c.submitted_at,
     it.interventions,
     dt.disability_types,
+    fs.funding_sources,
     a.aces
 FROM client c
 LEFT JOIN intervention_types it ON it.client_id = c.client_id
 LEFT JOIN disability_types dt ON dt.client_id = c.client_id
+LEFT JOIN funding_sources fs ON fs.client_id = c.client_id
 LEFT JOIN aces a ON a.client_id = c.client_id;
 
 CREATE OR REPLACE VIEW sdq_summary_view AS
@@ -100,7 +109,6 @@ SELECT
     ANY_VALUE(b.eal) AS eal,
     ANY_VALUE(b.disability_status) AS disability_status,
     ANY_VALUE(b.care_experience) AS care_experience,
-    ANY_VALUE(b.funding_source) AS funding_source,
     b.assessor,
     (
         SELECT JSONB_OBJECT_AGG(category, total)

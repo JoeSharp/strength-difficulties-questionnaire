@@ -1,7 +1,7 @@
 use std::{collections::HashMap, io::Cursor, sync::atomic::AtomicUsize};
 
 use calamine::{DataType, Range, Reader, Xlsx};
-use sdq_model::{AceType, DisabilityType, Gender, SdqClient, SdqError};
+use sdq_model::{AceType, DisabilityType, FundingSource, Gender, SdqClient, SdqError};
 use std::sync::atomic::Ordering;
 use uuid::Uuid;
 
@@ -191,14 +191,13 @@ pub fn parse_client(
         }
     }
 
-    let funding_source = answers_row
-        .get(cell_num.fetch_add(1, Ordering::SeqCst))
-        .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| {
-            s.parse::<sdq_model::FundingSource>()
-                .unwrap_or(sdq_model::FundingSource::default_value())
-        });
-
+    let funding_sources: Vec<FundingSource> = answers_row
+        .iter()
+        .skip(cell_num.load(Ordering::SeqCst))
+        .filter_map(|cell| cell.get_string())
+        .filter(|value| !value.trim().is_empty())
+        .map(|value| value.parse().unwrap_or(FundingSource::Unknown))
+        .collect();
     Ok(SdqClient {
         client_id: Uuid::new_v4(),
         code_name: Some(filename),
@@ -208,7 +207,7 @@ pub fn parse_client(
         gender,
         ethnicity,
         council,
-        funding_source,
+        funding_sources,
         eal,
         disability_status,
         disability_types,

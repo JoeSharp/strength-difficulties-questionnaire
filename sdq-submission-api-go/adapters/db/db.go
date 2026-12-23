@@ -21,7 +21,7 @@ func (r *PgxClientRepository) GetClients() ([]domain.SdqClient, error) {
 	rows, err := r.DB.Query(context.Background(),
 		`SELECT client_id, code_name, date_of_birth, gender, council, ethnicity, eal,
 		        disability_status, disability_types, care_experience, interventions, aces,
-		        funding_source, submitted_at
+		        funding_sources, submitted_at
 		 FROM client_full`,
 	)
 	if err != nil {
@@ -49,7 +49,7 @@ func (r *PgxClientRepository) GetClients() ([]domain.SdqClient, error) {
 			&c.CareExperience,
 			&interventions,
 			&aces,
-			&c.FundingSource,
+			&c.FundingSources,
 			&submittedAt,
 		); err != nil {
 			return nil, err
@@ -100,8 +100,8 @@ func (r *PgxClientRepository) CreateClient(client domain.SdqClient) (domain.SdqC
 	err = tx.QueryRow(ctx,
 		`INSERT INTO client (
 			client_id, code_name, date_of_birth, gender, council, ethnicity, eal,
-			disability_status, care_experience, funding_source
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			disability_status, care_experience
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING submitted_at`,
 		client.ID,
 		client.CodeName,
@@ -112,7 +112,6 @@ func (r *PgxClientRepository) CreateClient(client domain.SdqClient) (domain.SdqC
 		client.EnglishAdditionalLanguage,
 		client.DisabilityStatus,
 		client.CareExperience,
-		client.FundingSource,
 	).Scan(&submittedAt)
 	if err != nil {
 		return domain.SdqClient{}, err
@@ -129,6 +128,15 @@ func (r *PgxClientRepository) CreateClient(client domain.SdqClient) (domain.SdqC
 			disabilityType,
 		); err != nil {
 			return domain.SdqClient{}, err
+		}
+		for _, fundingSource := range client.FundingSources {
+			if _, err := tx.Exec(ctx,
+				"INSERT INTO funding_source (client_id, funding_source) VALUES ($1, $2)",
+				client.ID,
+				fundingSource,
+			); err != nil {
+				return domain.SdqClient{}, err
+			}
 		}
 	}
 	for _, intervention := range client.Interventions {

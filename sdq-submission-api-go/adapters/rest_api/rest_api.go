@@ -37,7 +37,7 @@ type createClientRequest struct {
 	CareExperience            *string               `json:"careExperience"`
 	Interventions             []domain.Intervention `json:"interventions"`
 	Aces                      map[string]int        `json:"aces"`
-	FundingSource             *string               `json:"fundingSource"`
+	FundingSources            []string              `json:"fundingSources"`
 }
 
 func CreateRestApi(clients domain.SdqClientRepository) *chi.Mux {
@@ -109,7 +109,6 @@ func CreateRestApi(clients domain.SdqClientRepository) *chi.Mux {
 					"englishAdditionalLanguage": {"YES", "NO", "PREFER_NOT_TO_SAY"},
 					"disabilityStatus":          {"DISABILITY", "NO_DISABILITY", "PREFER_NOT_TO_SAY"},
 					"careExperience":            {"NO", "YES_ADOPTED", "YES_CHILD_IN_CARE", "SGO", "KINSHIP", "UNKNOWN"},
-					"fundingSource":             {"EHCP", "PEP", "ASGSF", "PRIVATE", "OTHER_CHARITABLE", "SUBSIDISED_SESSION_FUND", "PROJECT", "UNKNOWN"},
 				}
 				for name, value := range map[string]*string{
 					"gender":                    req.Gender,
@@ -118,13 +117,28 @@ func CreateRestApi(clients domain.SdqClientRepository) *chi.Mux {
 					"englishAdditionalLanguage": req.EnglishAdditionalLanguage,
 					"disabilityStatus":          req.DisabilityStatus,
 					"careExperience":            req.CareExperience,
-					"fundingSource":             req.FundingSource,
 				} {
 					normalized := optionalValue(value)
 					if normalized != nil && !slices.Contains(allowedValues[name], *normalized) {
 						http.Error(w, "invalid "+name, http.StatusBadRequest)
 						return
 					}
+				}
+				allowedFundingSources := []string{
+					"EHCP", "PEP", "ASGSF", "TALC", "PUPIL_PREMIUM_PLUS", "SOCIAL_CARE",
+					"PRIVATE", "OTHER_CHARITABLE", "SUBSIDISED_SESSION_FUND", "PROJECT", "UNKNOWN",
+				}
+				fundingSourcesSeen := make(map[string]struct{}, len(req.FundingSources))
+				for _, source := range req.FundingSources {
+					if !slices.Contains(allowedFundingSources, source) {
+						http.Error(w, "invalid funding source", http.StatusBadRequest)
+						return
+					}
+					if _, exists := fundingSourcesSeen[source]; exists {
+						http.Error(w, "duplicate funding source", http.StatusBadRequest)
+						return
+					}
+					fundingSourcesSeen[source] = struct{}{}
 				}
 				disabilityStatus := optionalValue(req.DisabilityStatus)
 
@@ -210,7 +224,7 @@ func CreateRestApi(clients domain.SdqClientRepository) *chi.Mux {
 					CareExperience:            optionalValue(req.CareExperience),
 					Interventions:             req.Interventions,
 					Aces:                      req.Aces,
-					FundingSource:             optionalValue(req.FundingSource),
+					FundingSources:            req.FundingSources,
 				})
 				if err != nil {
 					log.Printf("failed to create client: %v", err)

@@ -61,7 +61,11 @@ class ManageClientTest {
             .careExperience(CareExperience.YES_ADOPTED)
             .disabilityTypes(List.of(DisabilityType.LEARNING))
             .disabilityStatus(DisabilityStatus.DISABILITY)
-            .fundingSource(FundingSource.EHCP)
+            .fundingSources(
+                List.of(
+                    FundingSource.EHCP,
+                    FundingSource.PUPIL_PREMIUM_PLUS,
+                    FundingSource.SOCIAL_CARE))
             .interventions(
                 List.of(
                     new Intervention(InterventionType.IA, 2),
@@ -89,7 +93,11 @@ class ManageClientTest {
     SdqClient afterUpdate = this.client.getClient(sdqClient.clientId());
 
     assertThat(updated).isEqualTo(afterUpdate);
-    assertThat(updated).extracting(SdqClient::fundingSource).isEqualTo(FundingSource.EHCP);
+    assertThat(updated)
+        .extracting(SdqClient::fundingSources)
+        .isEqualTo(
+            List.of(
+                FundingSource.EHCP, FundingSource.PUPIL_PREMIUM_PLUS, FundingSource.SOCIAL_CARE));
     assertThat(updated).extracting(SdqClient::careExperience).isEqualTo(CareExperience.KINSHIP);
     assertThat(updated)
         .extracting(SdqClient::interventions, list(Intervention.class))

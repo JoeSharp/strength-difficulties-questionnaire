@@ -11,8 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	domain "joesharpcs.co.uk/sdq/domain"
-
-	"time"
 )
 
 type fakeRepo struct {
@@ -21,8 +19,8 @@ type fakeRepo struct {
 	err     error
 }
 
-func (f fakeRepo) GetClients() ([]domain.SdqClient, error) { return f.clients, f.err }
-func (f fakeRepo) GetGoals(clientId string) ([]domain.Goal, error) { return nil, f.err }
+func (f fakeRepo) GetClients() ([]domain.SdqClient, error)          { return f.clients, f.err }
+func (f fakeRepo) GetGoals(clientId string) ([]domain.Goal, error)  { return nil, f.err }
 func (f fakeRepo) CreateGoal(goal domain.Goal) (domain.Goal, error) { return goal, f.err }
 func (f fakeRepo) CreateClient(client domain.SdqClient) (domain.SdqClient, error) {
 	if f.err != nil {
@@ -42,22 +40,28 @@ func get(repo domain.SdqClientRepository) *httptest.ResponseRecorder {
 
 func TestGetClients(t *testing.T) {
 	id := uuid.New()
+	gender := "abc"
+	council := "abc"
+	ethnicity := "abc"
+	eal := "abc"
+	disabilityStatus := "abc"
+	careExperience := "abc"
 	rec := get(fakeRepo{clients: []domain.SdqClient{{
-		ID: id, 
-		CodeName: "abc", 
-		DoB: "abc", 
-		Gender: "abc", 
-		Council: "abc",
-		Ethnicity: "abc",
-		EAL: "abc",
-		DisStat: "abc",
-		CareExp: "abc",
-		FundSrc: "abc"
-		}}}) //not entirely sure what this does? Gets the client data??
+		ID:                        id,
+		CodeName:                  "abc",
+		DateOfBirth:               "2000-01-01",
+		Gender:                    &gender,
+		Council:                   &council,
+		Ethnicity:                 &ethnicity,
+		EnglishAdditionalLanguage: &eal,
+		DisabilityStatus:          &disabilityStatus,
+		CareExperience:            &careExperience,
+		FundingSources:            []string{"SOCIAL_CARE", "PUPIL_PREMIUM_PLUS"},
+	}}})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
-	want := `[{"id":"` + id.String() + `","codeName":"abc", "dateofbirth":"abc", "gender":"abc", "council":"abc", "ethnicity": "abc", "eal": "abc", "disability": "abc", "careexp": "abc", "fundsrc": "abc"}]` //show what data the test wants to not fail
+	want := `[{"id":"` + id.String() + `","codeName":"abc","dateOfBirth":"2000-01-01","gender":"abc","council":"abc","ethnicity":"abc","englishAdditionalLanguage":"abc","disabilityStatus":"abc","careExperience":"abc","fundingSources":["SOCIAL_CARE","PUPIL_PREMIUM_PLUS"]}]`
 	if strings.TrimSpace(rec.Body.String()) != want {
 		t.Fatalf("got %s", rec.Body.String())
 	}
@@ -87,8 +91,9 @@ func TestCreateClient(t *testing.T) {
 		DisabilityTypes: []string{"SENSORY"},
 		Interventions:   []domain.Intervention{{Type: "CPRT", Sessions: 4}},
 		Aces:            map[string]int{"GENERIC": 3},
+		FundingSources:  []string{"SOCIAL_CARE", "PUPIL_PREMIUM_PLUS"},
 	}
-	body := `{"codeName":" new client ","dateOfBirth":"2015-04-03","gender":"FEMALE","disabilityTypes":["SENSORY"],"interventions":[{"type":"CPRT","sessions":4}],"aces":{"GENERIC":3}}`
+	body := `{"codeName":" new client ","dateOfBirth":"2015-04-03","gender":"FEMALE","disabilityTypes":["SENSORY"],"interventions":[{"type":"CPRT","sessions":4}],"aces":{"GENERIC":3},"fundingSources":["SOCIAL_CARE","PUPIL_PREMIUM_PLUS"]}`
 	rec := httptest.NewRecorder()
 	CreateRestApi(fakeRepo{created: created}).ServeHTTP(
 		rec,
@@ -104,6 +109,7 @@ func TestCreateClient(t *testing.T) {
 	}
 	if response.ID != id || response.CodeName != "new client" || len(response.DisabilityTypes) != 1 ||
 		len(response.Interventions) != 1 || response.Aces["GENERIC"] != 3 ||
+		strings.Join(response.FundingSources, ",") != "SOCIAL_CARE,PUPIL_PREMIUM_PLUS" ||
 		response.SubmittedAt == nil || !response.SubmittedAt.Equal(*created.SubmittedAt) {
 		t.Fatalf("unexpected response: %+v", response)
 	}
@@ -163,6 +169,8 @@ func TestCreateClientRejectsInvalidInput(t *testing.T) {
 		`{"codeName":"client","dateOfBirth":"2015-04-03","disabilityTypes":["PREFER_NOT_TO_SAY","SENSORY"]}`,
 		`{"codeName":"client","dateOfBirth":"2015-04-03","disabilityStatus":"NO_DISABILITY","disabilityTypes":["SENSORY"]}`,
 		`{"codeName":"client","dateOfBirth":"2015-04-03","disabilityStatus":"DISABILITY","disabilityTypes":["NOT_APPLICABLE"]}`,
+		`{"codeName":"client","dateOfBirth":"2015-04-03","fundingSources":["UNKNOWN_SOURCE"]}`,
+		`{"codeName":"client","dateOfBirth":"2015-04-03","fundingSources":["SOCIAL_CARE","SOCIAL_CARE"]}`,
 		`{"codeName":"client","dateOfBirth":"2015-04-03","submittedAt":"2026-11-05T20:00:00Z"}`,
 	} {
 		rec := httptest.NewRecorder()
