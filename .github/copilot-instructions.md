@@ -2,82 +2,86 @@
 
 ## Repository shape
 
-This repository is a multi-service monorepo for the Strengths and Difficulties Questionnaire (SDQ) project. The big picture is:
+- `sdq-analysis-api-rust/` is the Axum/Tokio analysis API. Its Cargo workspace separates the application wiring (`app`), HTTP routes (`api`), service traits (`service`), PostgreSQL implementations (`db`), domain/DTO types (`model`), and Excel parsing (`xslx`).
+- `sdq-analysis-ui/` is the React + TypeScript + Vite UI for bulk spreadsheet analysis.
+- `sdq-submission-api-go/` is a Go workspace for the submission API, split across `app`, `domain`, `adapters/db`, and `adapters/rest_api`.
+- `sdq-submission-ui/` is the React + TypeScript + Vite submission UI.
+- `sdq-database-flyway/` owns the shared PostgreSQL schema and reference-data migrations.
+- `local/` contains the Docker Compose stacks; `justfile` is the entry point for common local workflows.
 
-- `sdq-analysis-ui/`: React + TypeScript + Vite frontend for spreadsheet-based analysis and bulk data queries.
-- `sdq-analysis-api-java/`: original Spring Boot analysis backend; also serves the built frontend static assets.
-- `sdq-analysis-api-rust/`: Rust rewrite of the analysis API; it coexists with the Java service and is treated as the newer implementation path.
-- `sdq-submission-ui/`: Vite React frontend for direct submission workflows.
-- `sdq-submission-api-go/`: Go backend for future/ongoing submission capture.
-- `sdq-database-flyway/`: database migration project used to build the shared Postgres schema.
-- `local/`: Docker Compose files that are the normal way to start dependencies and the full stack.
-- `justfile/`: repo-level task runner that orchestrates the common local dev workflows.
-
-The project intentionally has two functional verticals: analysis (bulk spreadsheet ingestion + querying) and submission (capturing new records directly), both built on the same database.
+The analysis vertical ingests historical spreadsheets and queries their data. The submission vertical supports direct data capture. Both use the shared PostgreSQL schema.
 
 ## Build, test, and run commands
 
-Use the repo `justfile` for the standard developer flow:
+Use the repository's `justfile` for common orchestration. It loads settings from the root `.env`; use `nvm use` to select the Node version from `.nvmrc`.
 
 ```bash
-# Start the full application stack in Docker
+# Start/stop the full Docker Compose stack
 just run
-
-# Stop the app stack
 just stop
 
-# Build the Rust analysis service
-just build-rust
+# Build all UIs, services, and application images
+just build
 
-# Build the Go submission service
+# Build an individual backend
+just build-rust
 just build-go
 ```
 
-Common service-level commands:
+Rust analysis API:
 
 ```bash
-# Rust analysis tests
-cargo test --manifest-path sdq-analysis-api-rust/app/Cargo.toml
+# Run all Rust workspace tests
+cargo test --manifest-path sdq-analysis-api-rust/Cargo.toml --workspace
 
-# Single Rust test
-cargo test --manifest-path sdq-analysis-api-rust/app/Cargo.toml some_test_name
+# Run the app tests through the repository task
+just test-analysis-api
 
-# Analysis UI dev/build/lint
-npm install --prefix sdq-analysis-ui
+# Run one database-backed integration test
+cargo test --manifest-path sdq-analysis-api-rust/Cargo.toml \
+  -p sdq-analysis-api-rust --test test_client_service \
+  test_file_7_sdq_progress_through_rest_api
+
+# Check formatting
+cargo fmt --manifest-path sdq-analysis-api-rust/Cargo.toml --all -- --check
+```
+
+The Rust integration tests require a migrated test database and `SDQ_TEST_DATABASE_URL`. `just run-tests` starts test dependencies and runs app tests. `just docker-run-test-deps` recreates the test database and removes its Docker volume first.
+
+Go submission API:
+
+```bash
+# Build the Go API
+just build-go
+
+# Run tests in modules that currently contain tests
+(cd sdq-submission-api-go/app && go test ./...)
+(cd sdq-submission-api-go/adapters/rest_api && go test ./...)
+
+# Run one REST API test
+(cd sdq-submission-api-go/adapters/rest_api && go test ./... -run '^TestCreateClient$')
+```
+
+For either UI, use its module-local scripts:
+
+```bash
 npm run dev --prefix sdq-analysis-ui
 npm run build --prefix sdq-analysis-ui
 npm run lint --prefix sdq-analysis-ui
 
-# Submission UI dev/build/lint
-npm install --prefix sdq-submission-ui
 npm run dev --prefix sdq-submission-ui
 npm run build --prefix sdq-submission-ui
 npm run lint --prefix sdq-submission-ui
 ```
 
-Testing dependencies are run through Docker Compose:
-
-```bash
-# Start DB/test dependencies
-just docker-run-test-deps
-```
+`just run-dev-rust` builds the analysis UI and runs the Rust API locally. `just run-submission-api` and `just run-submission-ui` support local submission development.
 
 ## Architecture and operational conventions
 
-- The repository is a monorepo, not a single app. Changes often cross service boundaries, so prefer understanding the bit of the stack you are touching before editing.
-- Docker Compose is the default way to run the shared database and the full stack locally. This is the repo’s source of truth for integration behavior.
-- The `justfile` reads values from `.env`; if a local command fails, verify the environment variables in the repo root before changing code.
-- The analysis UI is built with Vite and is copied into the Rust backend’s `src/main/resources/static` during the packaging flow. Do not treat built `dist` output as the source of truth for backend behavior.
-- The Rust backend uses Tokio and Axum with Rust 1.96 and Clippy; formatting is enforced as part of the build pipeline.
-- The Rust analysis APIs are both active implementations of the same domain, but the repo still contains both while the migration is in progress. Prefer the existing target backend for the feature you are changing rather than mixing implementations arbitrarily.
-- Database changes belong in `sdq-database-flyway`; app code should rely on migration-backed schema instead of ad hoc local schema edits.
-- The app is organized around bulk spreadsheet ingestion for historical analysis, with a separate submission flow for future direct data capture.
-
-## Key conventions specific to this codebase
-
-- Use `just` as the first choice for local orchestration. It centralizes Docker, build, and service entrypoints.
-- Treat the Docker Compose stack in `local/` and the database migration project as the stable integration environment; this is what the repo uses for full-stack runs.
-- Keep the Rust/Go service split clear: the analysis stack is intentionally split between Rust and Go while the submission stack is Go-based.
-- For frontend work, prefer the module-local `npm` commands (`sdq-analysis-ui` and `sdq-submission-ui`) instead of a root-level build script.
-- For backend work, keep the service-specific build/test commands and module boundaries intact; do not assume a single framework is used across the whole repo.
-- When modifying code that affects the database schema or ingestion flow, verify the migration path and container startup flow before assuming a local change is sufficient.
+- `app` constructs the Rust services and Axum router. The API layer delegates to service traits; PostgreSQL access stays in `db`. Keep new code in the existing layer rather than putting SQL in route handlers.
+- Rust startup loads ordered SDQ statements and categories from PostgreSQL into `StatementService`, then shares that cache with the API and Excel parser. SDQ workbook rows are interpreted positionally against this database order; do not identify statements by matching workbook text.
+- Excel upload parsing extracts client, GBO, and SDQ data; the upload service persists the parsed result. Use `example-spreadsheets/` for parser and integration fixtures.
+- Schema and reference-data changes belong in `sdq-database-flyway`. The Rust and Go services rely on those migrations for the shared database.
+- Docker Compose profiles `api-rust` and `api-go` select which backend runs. The Rust API serves the built analysis UI from `ANALYSIS_UI_RESOURCES_DIR`; the Go app serves the submission UI from `SUBMISSION_UI_RESOURCES_DIR`. Edit UI source, not generated `dist/` output.
+- The Go backend is a multi-module workspace; run Go commands from the module being tested or built so workspace module boundaries are respected.
+- SDQ records include sensitive child, demographic, and outcome data. Keep real workbooks and database contents within the project's local environment; do not send them to external services.
