@@ -389,7 +389,9 @@ pub struct SdqClient {
     pub aces: HashMap<AceType, i32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, EnumIter, EnumString, Display)]
+#[derive(
+    Debug, Clone, Hash, PartialEq, Eq, Serialize, Deserialize, EnumIter, EnumString, Display,
+)]
 pub enum Assessor {
     Parent1,
     Parent2,
@@ -433,14 +435,14 @@ pub struct ReportingPeriod {
     pub period: NaiveDate,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
     pub category: String,
     pub posture: Posture,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Statement {
     pub order: i64,

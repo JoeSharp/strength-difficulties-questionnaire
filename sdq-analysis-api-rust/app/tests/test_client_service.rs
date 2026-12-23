@@ -8,6 +8,7 @@ use sdq_db::{
 };
 use sdq_model::DemographicField;
 use sdq_service::client::ClientService;
+use sdq_service::statement::StatementService;
 use sdq_xslx::parser_service::ParserServiceXslxImpl;
 use serde_json::Value;
 use std::{path::Path, sync::Arc};
@@ -54,15 +55,17 @@ async fn test_upload_example_workbook_through_rest_api() {
     let workbook = std::fs::read(workbook_path).expect("example workbook should be readable");
 
     let pool = test_db_pool().await;
+    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()));
+    let statements = statement_service.get_statements().await.unwrap();
     let state = AppState {
         client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),
         gbo_service: Arc::new(GboServiceSqlxImpl::new(pool.clone())),
         goal_service: Arc::new(GoalServiceSqlxImpl::new(pool.clone())),
         reporting_period_service: Arc::new(ReportingPeriodServiceSqlxImpl::new(pool.clone())),
         sdq_service: Arc::new(SdqServiceSqlxImpl::new(pool.clone())),
-        statement_service: Arc::new(StatementServiceSqlxImpl::new(pool.clone())),
+        statement_service: statement_service.clone(),
         upload_service: Arc::new(UploadServiceSqlxImpl::new(pool)),
-        parse_service: Arc::new(ParserServiceXslxImpl::new()),
+        parse_service: Arc::new(ParserServiceXslxImpl::new(statements)),
     };
     let app = Router::new().nest("/api", build_api(state));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")

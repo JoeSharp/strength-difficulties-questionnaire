@@ -7,6 +7,7 @@ use sdq_db::{
     sdq_service::SdqServiceSqlxImpl, statement_service::StatementServiceSqlxImpl,
     upload_service::UploadServiceSqlxImpl,
 };
+use sdq_service::statement::StatementService;
 use sdq_xslx::parser_service::ParserServiceXslxImpl;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
@@ -79,15 +80,21 @@ async fn main() {
         .await
         .expect("Could not connect to Postgres");
 
+    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()));
+    let statements = statement_service
+        .get_statements()
+        .await
+        .expect("Could not load SDQ statements");
+
     let state = AppState {
         client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),
         gbo_service: Arc::new(GboServiceSqlxImpl::new(pool.clone())),
         goal_service: Arc::new(GoalServiceSqlxImpl::new(pool.clone())),
         reporting_period_service: Arc::new(ReportingPeriodServiceSqlxImpl::new(pool.clone())),
         sdq_service: Arc::new(SdqServiceSqlxImpl::new(pool.clone())),
-        statement_service: Arc::new(StatementServiceSqlxImpl::new(pool.clone())),
+        statement_service: statement_service.clone(),
         upload_service: Arc::new(UploadServiceSqlxImpl::new(pool.clone())),
-        parse_service: Arc::new(ParserServiceXslxImpl::new()),
+        parse_service: Arc::new(ParserServiceXslxImpl::new(statements)),
     };
 
     let api = build_api(state);

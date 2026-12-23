@@ -2,14 +2,16 @@ use crate::demographic_parser::parse_client;
 use crate::gbo_parser::parse_gbo;
 use crate::sdq_parser::parse_sdq;
 use calamine::{Reader, Xlsx};
-use sdq_model::{ParsedFile, SdqError};
+use sdq_model::{ParsedFile, SdqError, Statement};
 use sdq_service::parser::ParserService;
 
-pub struct ParserServiceXslxImpl {}
+pub struct ParserServiceXslxImpl {
+    statements: Vec<Statement>,
+}
 
 impl ParserServiceXslxImpl {
-    pub fn new() -> ParserServiceXslxImpl {
-        ParserServiceXslxImpl {}
+    pub fn new(statements: Vec<Statement>) -> ParserServiceXslxImpl {
+        ParserServiceXslxImpl { statements }
     }
 }
 
@@ -22,7 +24,7 @@ impl ParserService for ParserServiceXslxImpl {
 
         let client = parse_client(filename, &mut workbook)?;
         let (gbo, goals) = parse_gbo(&mut workbook, &client)?;
-        let sdq = parse_sdq(&mut workbook)?;
+        let sdq = parse_sdq(&mut workbook, client.client_id, &self.statements)?;
 
         Ok(ParsedFile {
             client,
@@ -37,13 +39,28 @@ impl ParserService for ParserServiceXslxImpl {
 mod tests {
     use super::*;
     use sdq_model::{
-        AceType, CareExperience, Council, DisabilityStatus, DisabilityType,
+        AceType, CareExperience, Category, Council, DisabilityStatus, DisabilityType,
         EnglishAsAdditionalLanguage, Ethnicity, FundingSource, Gender, Intervention,
-        InterventionType,
+        InterventionType, Posture, Statement,
     };
     use std::{collections::HashMap, path::Path};
 
     const MASTER_RECORD_FILE: &str = "Master Data Record 14.09.26 revised.xlsx";
+
+    fn parser_test_statements() -> Vec<Statement> {
+        (1..=25)
+            .map(|order| Statement {
+                order,
+                key: format!("TEST_STATEMENT_{order}"),
+                category: Category {
+                    category: "Emotional".into(),
+                    posture: Posture::Internalising,
+                },
+                description: None,
+                is_true_positive: false,
+            })
+            .collect()
+    }
 
     fn parse_example_workbook(filename: &str) -> ParsedFile {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -51,7 +68,7 @@ mod tests {
             .join(filename);
         let data = std::fs::read(path).expect("example workbook should be readable");
 
-        ParserServiceXslxImpl::new()
+        ParserServiceXslxImpl::new(parser_test_statements())
             .parse_file(filename.to_string(), data)
             .expect("example workbook should parse")
     }
@@ -171,6 +188,13 @@ mod tests {
         .into_iter()
         .collect();
         assert_eq!(parsed.client.aces, expected_aces);
+    }
+
+    #[test]
+    fn extracts_sdq_periods_from_java_test_workbook() {
+        let parsed = parse_example_workbook("MasterDataRecordFor28_6.xlsx");
+
+        assert_eq!(parsed.sdq.len(), 2);
     }
 
     #[test]
