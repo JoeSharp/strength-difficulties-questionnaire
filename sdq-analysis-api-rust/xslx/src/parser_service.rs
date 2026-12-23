@@ -21,7 +21,7 @@ impl ParserService for ParserServiceXslxImpl {
             .map_err(|e| SdqError::Parse(format!("Failed to open workbook: {}", e)))?;
 
         let client = parse_client(filename, &mut workbook)?;
-        let (gbo, goals) = parse_gbo(&mut workbook)?;
+        let (gbo, goals) = parse_gbo(&mut workbook, &client)?;
         let sdq = parse_sdq(&mut workbook)?;
 
         Ok(ParsedFile {
@@ -42,6 +42,8 @@ mod tests {
         InterventionType,
     };
     use std::{collections::HashMap, path::Path};
+
+    const MASTER_RECORD_FILE: &str = "Master Data Record 14.09.26 revised.xlsx";
 
     fn parse_example_workbook(filename: &str) -> ParsedFile {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -172,11 +174,10 @@ mod tests {
     }
 
     #[test]
-    fn parses_master_record_workbook_into_structure() {
-        let filename = "Master Data Record 14.09.26 revised.xlsx";
-        let parsed = parse_example_workbook(filename);
+    fn parses_master_record_client_demographics() {
+        let parsed = parse_example_workbook(MASTER_RECORD_FILE);
 
-        assert_eq!(parsed.client.code_name.as_deref(), Some(filename));
+        assert_eq!(parsed.client.code_name.as_deref(), Some(MASTER_RECORD_FILE));
         assert_eq!(
             parsed.client.date_of_birth,
             Some(chrono::NaiveDate::from_ymd_opt(2009, 8, 16).unwrap())
@@ -243,5 +244,75 @@ mod tests {
             parsed.client.funding_sources,
             vec![FundingSource::SocialCare, FundingSource::PupilPremiumPlus,]
         );
+    }
+
+    #[test]
+    fn parses_master_record_gbo_forms() {
+        let parsed = parse_example_workbook(MASTER_RECORD_FILE);
+
+        assert_eq!(parsed.goals.len(), 2);
+        assert_eq!(parsed.gbo.len(), 24);
+        for assessor in ["Parent1", "Parent2", "School", "Child"] {
+            let assessor_submissions: Vec<_> = parsed
+                .gbo
+                .iter()
+                .filter(|submission| {
+                    submission
+                        .assessor
+                        .as_ref()
+                        .map(ToString::to_string)
+                        .as_deref()
+                        == Some(assessor)
+                })
+                .collect();
+            assert_eq!(assessor_submissions.len(), 6);
+            for goal in &parsed.goals {
+                assert_eq!(
+                    assessor_submissions
+                        .iter()
+                        .filter(|submission| submission.gbo_id == goal.goal_id)
+                        .count(),
+                    3
+                );
+            }
+        }
+
+        let school_submissions: Vec<_> = parsed
+            .gbo
+            .iter()
+            .filter(|submission| {
+                submission
+                    .assessor
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .as_deref()
+                    == Some("School")
+            })
+            .collect();
+        let expected_school_periods = [
+            (chrono::NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(), [2, 3]),
+            (chrono::NaiveDate::from_ymd_opt(2026, 4, 1).unwrap(), [4, 6]),
+            (chrono::NaiveDate::from_ymd_opt(2026, 5, 1).unwrap(), [5, 7]),
+        ];
+        for (period, expected_scores) in expected_school_periods {
+            let mut period_submissions: Vec<_> = school_submissions
+                .iter()
+                .copied()
+                .filter(|submission| submission.period == Some(period))
+                .collect();
+            period_submissions.sort_by_key(|submission| {
+                parsed
+                    .goals
+                    .iter()
+                    .position(|goal| goal.goal_id == submission.gbo_id)
+                    .expect("submission should reference a parsed goal")
+            });
+            let actual_scores: Vec<_> = period_submissions
+                .iter()
+                .map(|submission| submission.score)
+                .collect();
+
+            assert_eq!(actual_scores, expected_scores);
+        }
     }
 }

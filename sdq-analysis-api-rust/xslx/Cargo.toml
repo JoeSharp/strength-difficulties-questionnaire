@@ -12,3 +12,4 @@ sdq-service = { path = "../service" }
 calamine = "0.22"
 uuid = { version = "1.23.4", features = ["v4"] }
 chrono = { version = "0.4.45" }
+strum = "0.28"

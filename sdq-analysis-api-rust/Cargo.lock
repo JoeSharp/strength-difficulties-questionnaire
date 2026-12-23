@@ -1313,6 +1313,7 @@ dependencies = [
  "chrono",
  "sdq-model",
  "sdq-service",
+ "strum",
  "uuid",
 ]
 
