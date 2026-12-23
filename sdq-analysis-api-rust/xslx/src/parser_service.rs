@@ -2,16 +2,20 @@ use crate::demographic_parser::parse_client;
 use crate::gbo_parser::parse_gbo;
 use crate::sdq_parser::parse_sdq;
 use calamine::{Reader, Xlsx};
-use sdq_model::{ParsedFile, SdqError, Statement};
+use sdq_model::{ParsedFile, SdqError};
 use sdq_service::parser::ParserService;
+use sdq_service::statement::StatementService;
+use std::sync::Arc;
 
 pub struct ParserServiceXslxImpl {
-    statements: Vec<Statement>,
+    statement_service: Arc<dyn StatementService + Send + Sync>,
 }
 
 impl ParserServiceXslxImpl {
-    pub fn new(statements: Vec<Statement>) -> ParserServiceXslxImpl {
-        ParserServiceXslxImpl { statements }
+    pub fn new(
+        statement_service: Arc<dyn StatementService + Send + Sync>,
+    ) -> ParserServiceXslxImpl {
+        ParserServiceXslxImpl { statement_service }
     }
 }
 
@@ -24,7 +28,11 @@ impl ParserService for ParserServiceXslxImpl {
 
         let client = parse_client(filename, &mut workbook)?;
         let (gbo, goals) = parse_gbo(&mut workbook, &client)?;
-        let sdq = parse_sdq(&mut workbook, client.client_id, &self.statements)?;
+        let sdq = parse_sdq(
+            &mut workbook,
+            client.client_id,
+            self.statement_service.get_statements(),
+        )?;
 
         Ok(ParsedFile {
             client,
@@ -41,11 +49,33 @@ mod tests {
     use sdq_model::{
         AceType, CareExperience, Category, Council, DisabilityStatus, DisabilityType,
         EnglishAsAdditionalLanguage, Ethnicity, FundingSource, Gender, Intervention,
-        InterventionType, Posture, Statement,
+        InterventionType, Posture, SdqError, Statement,
     };
+    use std::sync::Arc;
     use std::{collections::HashMap, path::Path};
 
     const MASTER_RECORD_FILE: &str = "Master Data Record 14.09.26 revised.xlsx";
+
+    struct TestStatementService {
+        statements: Vec<Statement>,
+    }
+
+    impl StatementService for TestStatementService {
+        fn get_statement(&self, key: &str) -> Result<&Statement, SdqError> {
+            self.statements
+                .iter()
+                .find(|statement| statement.key == key)
+                .ok_or_else(|| SdqError::InvalidInput(format!("Unknown statement: {key}")))
+        }
+
+        fn get_statements(&self) -> &[Statement] {
+            &self.statements
+        }
+
+        fn get_categories(&self) -> &[Category] {
+            &[]
+        }
+    }
 
     fn parser_test_statements() -> Vec<Statement> {
         (1..=25)
@@ -68,9 +98,11 @@ mod tests {
             .join(filename);
         let data = std::fs::read(path).expect("example workbook should be readable");
 
-        ParserServiceXslxImpl::new(parser_test_statements())
-            .parse_file(filename.to_string(), data)
-            .expect("example workbook should parse")
+        ParserServiceXslxImpl::new(Arc::new(TestStatementService {
+            statements: parser_test_statements(),
+        }))
+        .parse_file(filename.to_string(), data)
+        .expect("example workbook should parse")
     }
 
     #[test]

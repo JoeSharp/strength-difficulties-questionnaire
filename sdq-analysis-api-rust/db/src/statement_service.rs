@@ -59,19 +59,18 @@ impl StatementServiceSqlxImpl {
 }
 
 impl StatementService for StatementServiceSqlxImpl {
-    fn get_statement(&self, key: &str) -> Result<Statement, SdqError> {
+    fn get_statement(&self, key: &str) -> Result<&Statement, SdqError> {
         self.statements
             .iter()
             .find(|statement| statement.key == key)
-            .cloned()
             .ok_or_else(|| SdqError::InvalidInput(format!("Unknown statement: {key}")))
     }
 
-    fn get_statements(&self) -> Vec<Statement> {
-        self.statements.clone()
+    fn get_statements(&self) -> &[Statement] {
+        &self.statements
     }
 
-    fn get_categories(&self) -> Vec<Category> {
-        self.categories.clone()
+    fn get_categories(&self) -> &[Category] {
+        &self.categories
     }
 }
