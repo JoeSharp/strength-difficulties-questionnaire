@@ -35,13 +35,13 @@ function useUploadApi(): IUseUploadApi {
         }
 
         addMessage("success", response.status, "File Submitted Successfully");
-        return await response.json();
+        return (await response.json()) as ParsedFile[];
       } finally {
         endJob(jobId);
       }
     },
-    onSuccess: (parsed: ParsedFile) => {
-      setLastFile(parsed);
+    onSuccess: (parsedFiles: ParsedFile[]) => {
+      setLastFile(parsedFiles.at(-1) ?? EMPTY_PARSED_FILE);
 
       // Invalidate any queries that depend on clients
       queryClient.invalidateQueries({ queryKey: ["clientFiles"] });

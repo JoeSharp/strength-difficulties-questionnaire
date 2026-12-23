@@ -25,23 +25,20 @@ pub async fn upload_files(
         let parsed = state
             .parse_service
             .parse_file(filename, data.to_vec())
-            /*
-            .map(async |f| {
-                state
-                    .upload_service
-                    .ingest_file(f)
-                    .await
-                    .map_err(AppError::Sdq)
-            })
-            */
             .map_err(AppError::Sdq)?;
 
-        results.push(parsed);
+        let ingested = state
+            .upload_service
+            .ingest_file(parsed)
+            .await
+            .map_err(AppError::Sdq)?;
+
+        results.push(ingested);
     }
 
     Ok(Json(results))
 }
 
 pub fn build_upload_api() -> Router<AppState> {
-    return Router::new().route("/upload", post(upload_files));
+    Router::new().route("/upload", post(upload_files))
 }

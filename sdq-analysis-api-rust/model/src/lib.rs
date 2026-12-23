@@ -503,6 +503,7 @@ pub struct SdqReportingPeriod {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParsedFile {
+    #[serde(rename = "sdqClient")]
     pub client: SdqClient,
     pub goals: Vec<Goal>,
     pub sdq: Vec<SdqReportingPeriod>,

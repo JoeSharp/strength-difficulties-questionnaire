@@ -38,6 +38,6 @@ pub fn build_api(state: AppState) -> Router {
         .nest("/goal", goal_api)
         .nest("/reference", reference_api)
         .nest("/sdq", sdq_api)
-        .nest("/upload", upload_api)
+        .merge(upload_api)
         .with_state(state)
 }
