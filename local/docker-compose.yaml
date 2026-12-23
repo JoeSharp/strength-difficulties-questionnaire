@@ -38,29 +38,7 @@ services:
       SDQ_DATABASE_PASSWORD: ${SDQ_DATABASE_PASSWORD}
     ports:
       # Required when running the UI in dev mode on top of the service in docker
-      - "8081:3000"
-    depends_on:
-      sdq-db-migration:
-        condition: service_completed_successfully
-
-  sdq-analysis-api-java:
-    build:
-      context: ..
-      dockerfile: Dockerfile.analysis
-      target: java
-    image: ${ANALYSIS_API_MODULE_JAVA}
-    container_name: ${ANALYSIS_API_MODULE_JAVA}
-    networks:
-      - sdq
-    profiles:
-      - api-java
-    environment:
-      SDQ_DATABASE_URL: jdbc:postgresql://${APPLICATION_NAME}-db:5432/${SDQ_DATABASE_NAME}
-      SDQ_DATABASE_USERNAME: ${SDQ_DATABASE_USERNAME}
-      SDQ_DATABASE_PASSWORD: ${SDQ_DATABASE_PASSWORD}
-    ports:
-      # Required when running the UI in dev mode on top of the service in docker
-      - "8080:8080"
+      - "8080:3000"
     depends_on:
       sdq-db-migration:
         condition: service_completed_successfully

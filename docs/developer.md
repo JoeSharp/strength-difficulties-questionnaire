@@ -13,8 +13,7 @@ I can make no garauntees about running it natively in Windows, just use WSL if y
 The following tooling will be required
 
 - A code editor
-  - [VS Code](https://code.visualstudio.com/) was used for everthing except for Java
-  - [IntelliJ](https://www.jetbrains.com/idea/) was used for the Java analysis backend
+  - [VS Code](https://code.visualstudio.com/) was used for everthing except for the initial java service (now deleted)
 
 - [Docker](https://www.docker.com/).
   Used for building and running the application. Even in 'prod' I just use Docker compose
@@ -24,7 +23,7 @@ The following tooling will be required
   - [Node Version Manager](https://github.com/nvm-sh/nvm)
 
 - [Rust](https://www.rust-lang.org/)
-  The new backend (which will replace the Java \_ Spring Boot one) is written in Rust
+  The analysis API backend is written in Rust
 
 - [Golang](https://go.dev/)
   My current suggestion for the submission API is to write this in Go.
@@ -69,16 +68,10 @@ Both aspects sit on top of the same database. The creation of that database is a
 A container that uses Flyway to build the database from versioned SQL migrations.
 The `DB_MODULE` variable in `.env` selects the migration project used by both Docker Compose files.
 
-### sdq-analysis-api-java
-
-The original backend service which contains the code for querying a postgres database.
-The application is written using Spring Boot, exposing a REST API with the various queries.
-This backend application also serves up the static resources of the frontend. This makes it easier to deploy.
-
 ### sdq-analysis-api-rust
 
 A completely rewrite of the analysis API. Originally I used Java & Spring Boot since that's what I work with on client projects, then I noticed just how greedy the containers were.
-The rust implementation takes a fraction (something like 2%) of the container size, and running memory footprint. So once this implementation is complete, the java one will be deprecated.
+The rust implementation takes a fraction (something like 2%) of the container size, and running memory footprint. So once this implementation is complete, the java one is now deprecated.
 
 ### sdq-analysis-ui
 

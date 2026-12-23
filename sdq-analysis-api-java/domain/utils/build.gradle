@@ -1,5 +1,0 @@
-apply plugin: 'java-library'
-
-group = 'com.ratracejoe.sdq'
-version = '0.0.1-SNAPSHOT'
-

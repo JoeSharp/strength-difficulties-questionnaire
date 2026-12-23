@@ -156,6 +156,18 @@ async fn test_upload_example_workbook_through_rest_api() {
         );
     }
 
+    let client_response = client
+        .get(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("client-by-ID request should reach the API");
+    assert!(client_response.status().is_success());
+    let client_by_id: Value = client_response
+        .json()
+        .await
+        .expect("client-by-ID response should be JSON");
+    assert_eq!(&client_by_id, persisted_client);
+
     let delete_response = client
         .delete(format!("{base_url}/client/{client_id}"))
         .send()

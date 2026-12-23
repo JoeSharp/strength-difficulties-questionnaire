@@ -2,7 +2,7 @@ use std::str::FromStr;
 
 use axum::extract::Path;
 use axum::{Json, extract::State};
-use axum::{Router, routing::delete, routing::get, routing::post};
+use axum::{Router, routing::get, routing::post};
 use sdq_model::{DemographicField, DemographicFilter, DemographicReport, SdqClient};
 use uuid::Uuid;
 
@@ -42,6 +42,18 @@ async fn get_clients(State(state): State<AppState>) -> Result<Json<Vec<SdqClient
         .map_err(|e| AppError::Sdq(e))
 }
 
+async fn get_client_by_id(
+    State(state): State<AppState>,
+    Path(client_id): Path<Uuid>,
+) -> Result<Json<SdqClient>, AppError> {
+    state
+        .client_service
+        .get_client_by_id(&client_id)
+        .await
+        .map(Json)
+        .map_err(AppError::Sdq)
+}
+
 async fn search_clients(
     State(state): State<AppState>,
     Json(ClientQueryDTO {
@@ -79,7 +91,7 @@ async fn delete_all_clients(State(state): State<AppState>) -> Result<(), AppErro
 pub fn build_client_api() -> Router<AppState> {
     Router::new()
         .route("/", get(get_clients).delete(delete_all_clients))
-        .route("/{client_id}", delete(delete_client))
+        .route("/{client_id}", get(get_client_by_id).delete(delete_client))
         .route("/search", post(search_clients))
         .route(
             "/demographic_report/{demographic}",

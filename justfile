@@ -3,7 +3,6 @@ set dotenv-load := true
 APPLICATION_NAME := env_var("APPLICATION_NAME")
 DB_MODULE := env_var("DB_MODULE")
 SUBMISSION_API_MODULE_GO := env_var("SUBMISSION_API_MODULE_GO")
-ANALYSIS_API_MODULE_JAVA := env_var("ANALYSIS_API_MODULE_JAVA")
 ANALYSIS_API_MODULE_RUST := env_var("ANALYSIS_API_MODULE_RUST")
 ANALYSIS_UI_MODULE := env_var("ANALYSIS_UI_MODULE")
 SUBMISSION_UI_MODULE := env_var("SUBMISSION_UI_MODULE")
@@ -39,11 +38,6 @@ install-submission-ui:
 build-submission-ui: install-submission-ui
     npm run build --prefix {{SUBMISSION_UI_MODULE}}
 
-# Copy the static resources of the UI into the public backend folder.
-copy-analysis-ui: build-analysis-ui
-    rm -rf {{ANALYSIS_API_MODULE_JAVA}}/spring-app/src/main/resources/static
-    cp -R {{ANALYSIS_UI_MODULE}}/dist {{ANALYSIS_API_MODULE_JAVA}}/spring-app/src/main/resources/static
-
 run-analysis-api-rust: 
     ANALYSIS_UI_RESOURCES_DIR="{{ANALYSIS_UI_MODULE}}/dist" \
     cargo run --manifest-path sdq-analysis-api-rust/app/Cargo.toml
@@ -61,20 +55,7 @@ run-submission-api-build-ui: build-submission-ui run-submission-api
 build-analysis-api-rust:
     cargo build --manifest-path {{ANALYSIS_API_MODULE_RUST}}/app/Cargo.toml
 
-# Run the analysis api via gradle
-run-analysis-api-java:
-    cd {{ANALYSIS_API_MODULE_JAVA}} && ./gradlew :spring-app:bootRun
-
-# Build the UI and Run the analysis API via gradle
-run-analysis-api-java-with-ui: copy-analysis-ui run-analysis-api-java
-
-# Build the JAR file
-build-api-java:
-    cd {{ANALYSIS_API_MODULE_JAVA}} && ./gradlew :spring-app:bootJar
-
 # Build the UI and bundle into application JAR file
-build-java: copy-analysis-ui build-api-java
-
 build-rust:
     cargo build --manifest-path sdq-analysis-api-rust/app/Cargo.toml
 
@@ -93,10 +74,7 @@ run-submission-ui: install-submission-ui
     npm run dev --prefix {{SUBMISSION_UI_MODULE}}
 
 # Run the backend unit tests
-test-analysis-api-java:
-    cd {{ANALYSIS_API_MODULE_JAVA}} && ./gradlew test --info
-
-test-analysis-api-rust:
+test-analysis-api:
     cargo test --manifest-path sdq-analysis-api-rust/app/Cargo.toml
 
 # Run the dependencies required by unit tests
@@ -106,7 +84,8 @@ docker-run-test-deps:
     docker compose -f local/docker-compose.test.yaml up --build --wait
 
 # Run the unit tests, which depends on us running containers
-run-tests: docker-run-test-deps test-analysis-api-java
+run-tests: docker-run-test-deps 
+    cargo test --manifest-path sdq-analysis-api-rust/app/Cargo.toml
 
 # Run the app images as they are
 docker-run-app-no-build:
@@ -114,23 +93,23 @@ docker-run-app-no-build:
 
 # Run the entire system up within Docker
 docker-run-app:
-    docker compose -f local/docker-compose.yaml --profile api-rust --profile api-java --profile api-go up --build -d --wait
+    docker compose -f local/docker-compose.yaml --profile api-rust --profile api-go up --build -d --wait
 
 docker-run-go:
     docker compose -f local/docker-compose.yaml --profile api-go up --build --wait
 
 # Run the app dependencies in docker, but not the app itself
-# Use run-api-dev-java for that
+# Use run-api-dev-rust for that
 docker-run-deps:
     docker compose -f local/docker-compose.yaml up --build -d --wait
 
 # Stop the application stack
 docker-stop:
-    docker compose -f local/docker-compose.yaml --profile api-java --profile api-rust --profile api-go down
+    docker compose -f local/docker-compose.yaml --profile api-rust --profile api-go down
 
 # Stop the test dependencies
 docker-stop-test:
-    docker compose -f local/docker-compose.test.yaml --profile api-java --profile api-rust down
+    docker compose -f local/docker-compose.test.yaml --profile api-rust --profile api-go down
 
 # Stop any docker containers relating to this application
 docker-stop-all: docker-stop docker-stop-test
@@ -141,22 +120,16 @@ docker-build-rust-api:
 docker-build-go-api:
     docker build -t {{SUBMISSION_API_MODULE_GO}} -f Dockerfile.submission .
 
-# Build the Docker image for the application
-docker-build-java-api:
-    docker build --target java -t {{ANALYSIS_API_MODULE_JAVA}} -f Dockerfile.analysis .
-
 # Build the Docker image for the database migration
 docker-build-db-migration:
     docker build -t {{DB_MODULE}} {{DB_MODULE}}/.
 
 build: build-analysis-ui \
     build-submission-ui \
-    build-java \
     build-rust \
     build-go \
     docker-build-db-migration \
     docker-build-rust-api \
-    docker-build-java-api \
     docker-build-go-api
 
 # Run the migration on its own
