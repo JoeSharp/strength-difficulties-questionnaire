@@ -80,11 +80,12 @@ async fn main() {
         .await
         .expect("Could not connect to Postgres");
 
-    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()));
-    let statements = statement_service
-        .get_statements()
-        .await
-        .expect("Could not load SDQ statements");
+    let statement_service = Arc::new(
+        StatementServiceSqlxImpl::new(pool.clone())
+            .await
+            .expect("Could not load SDQ reference data"),
+    );
+    let statements = statement_service.get_statements();
 
     let state = AppState {
         client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),

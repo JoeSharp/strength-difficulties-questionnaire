@@ -55,8 +55,8 @@ async fn test_upload_example_workbook_through_rest_api() {
     let workbook = std::fs::read(workbook_path).expect("example workbook should be readable");
 
     let pool = test_db_pool().await;
-    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()));
-    let statements = statement_service.get_statements().await.unwrap();
+    let statement_service = Arc::new(StatementServiceSqlxImpl::new(pool.clone()).await.unwrap());
+    let statements = statement_service.get_statements();
     let state = AppState {
         client_service: Arc::new(ClientServiceSqlxImpl::new(pool.clone())),
         gbo_service: Arc::new(GboServiceSqlxImpl::new(pool.clone())),
