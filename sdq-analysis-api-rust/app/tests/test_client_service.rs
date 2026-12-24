@@ -172,6 +172,108 @@ async fn test_create_and_update_client_through_rest_api() {
 }
 
 #[tokio::test]
+async fn test_create_goal_submit_scores_and_get_progress_through_rest_api() {
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+    let create_client_response = client
+        .post(format!("{base_url}/client"))
+        .json(&json!({
+            "codeName": "Goal API client",
+            "fundingSources": [],
+            "interventions": [],
+            "disabilityTypes": [],
+            "aces": {}
+        }))
+        .send()
+        .await
+        .expect("client creation request should reach the API");
+    assert!(create_client_response.status().is_success());
+    let created_client: Value = create_client_response
+        .json()
+        .await
+        .expect("client creation response should be JSON");
+    let client_id = created_client["clientId"]
+        .as_str()
+        .expect("created client should have an ID");
+
+    let create_goal_response = client
+        .post(format!("{base_url}/goal/forClient/{client_id}"))
+        .json(&json!({
+            "type": "EMOTIONAL",
+            "description": "Build confidence in group settings"
+        }))
+        .send()
+        .await
+        .expect("goal creation request should reach the API");
+    assert_eq!(create_goal_response.status(), reqwest::StatusCode::CREATED);
+    let created_goal: Value = create_goal_response
+        .json()
+        .await
+        .expect("goal creation response should be JSON");
+    assert_eq!(created_goal["clientId"], client_id);
+    assert!(created_goal["goalId"].as_str().is_some());
+    assert_eq!(created_goal["type"], "EMOTIONAL");
+    assert_eq!(
+        created_goal["description"],
+        "Build confidence in group settings"
+    );
+
+    for (period, score) in [("2026-01-01", 2), ("2026-02-01", 7)] {
+        let score_response = client
+            .post(format!("{base_url}/goal/score"))
+            .json(&json!({
+                "gboId": created_goal["goalId"],
+                "period": period,
+                "assessor": "School",
+                "score": score
+            }))
+            .send()
+            .await
+            .expect("goal score submission should reach the API");
+        assert!(score_response.status().is_success());
+    }
+
+    let progress_response = client
+        .get(format!(
+            "{base_url}/goal/{}/progress/School",
+            created_goal["goalId"].as_str().unwrap()
+        ))
+        .send()
+        .await
+        .expect("goal progress request should reach the API");
+    assert!(progress_response.status().is_success());
+    let progress: Value = progress_response
+        .json()
+        .await
+        .expect("goal progress response should be JSON");
+    assert_eq!(progress["assessor"], "School");
+    assert_eq!(progress["goal"], created_goal);
+    assert_eq!(progress["firstScore"], 2);
+    assert_eq!(progress["lastScore"], 7);
+
+    let goals_response = client
+        .get(format!("{base_url}/goal/forClient/{client_id}"))
+        .send()
+        .await
+        .expect("client goals request should reach the API");
+    assert!(goals_response.status().is_success());
+    let goals: Value = goals_response
+        .json()
+        .await
+        .expect("client goals response should be JSON");
+    assert_eq!(goals.as_array().map(Vec::len), Some(1));
+    assert_eq!(goals[0], created_goal);
+
+    let delete_response = client
+        .delete(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("cleanup request should reach the API");
+    assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
 async fn test_upload_example_workbook_through_rest_api() {
     let filename = "Master Data Record 14.09.26 revised.xlsx";
     let (base_url, server) = start_test_api().await;

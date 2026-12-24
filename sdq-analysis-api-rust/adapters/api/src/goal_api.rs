@@ -1,6 +1,7 @@
 use axum::{
     Json, Router,
     extract::{Path, State},
+    http::StatusCode,
     routing::{get, post, put},
 };
 use chrono::NaiveDate;
@@ -11,6 +12,13 @@ use crate::{
     api_error::AppError::{self},
     build_api::AppState,
 };
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CreateGoalDTO {
+    r#type: Option<GoalType>,
+    description: Option<String>,
+}
 
 #[derive(Debug, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,6 +48,37 @@ async fn get_goals_with_progress(
         .await
         .map(Json)
         .map_err(|e| AppError::Sdq(e))
+}
+
+async fn create_goal_for_client(
+    state: State<AppState>,
+    Path(client_id): Path<Uuid>,
+    Json(CreateGoalDTO {
+        r#type,
+        description,
+    }): Json<CreateGoalDTO>,
+) -> Result<(StatusCode, Json<Goal>), AppError> {
+    let goal_id = Uuid::new_v4();
+    state
+        .goal_service
+        .save_goal(Goal {
+            client_id: Some(client_id),
+            goal_id: Some(goal_id),
+            r#type: r#type.clone(),
+            description: description.clone(),
+        })
+        .await
+        .map_err(AppError::Sdq)?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(Goal {
+            client_id: Some(client_id),
+            goal_id: Some(goal_id),
+            r#type,
+            description,
+        }),
+    ))
 }
 
 async fn get_goals_for_client(
@@ -116,7 +155,10 @@ async fn submit_gbo(
 pub fn build_goal_api() -> Router<AppState> {
     return Router::new()
         .route("/query", post(get_goals_with_progress))
-        .route("/forClient/{client_id}", get(get_goals_for_client))
+        .route(
+            "/forClient/{client_id}",
+            get(get_goals_for_client).post(create_goal_for_client),
+        )
         .route(
             "/forClient/{client_id}/progress/{assessor}",
             get(get_goals_progress_for_client),
