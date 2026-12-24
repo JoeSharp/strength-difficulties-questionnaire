@@ -5,11 +5,11 @@ edition = "2024"
 
 [dependencies]
 # Internal
-sdq-model = { path = "../domain/model" }
-sdq-service = { path = "../domain/service" }
-sdq-db = { path = "../adapters/db" }
-sdq-api = { path = "../adapters/api" }
-sdq-xslx = { path = "../adapters/xslx" }
+sdq-model = { workspace = true }
+sdq-service = { workspace = true }
+sdq-db = { workspace = true }
+sdq-api = { workspace = true }
+sdq-xslx = { workspace = true }
 
 # External
 axum = "0.8"

@@ -8,3 +8,10 @@ members = [
     "adapters/xslx",
 ]
 resolver = "3"
+
+[workspace.dependencies]
+sdq-model = { path = "domain/model" }
+sdq-service = { path = "domain/service" }
+sdq-api = { path = "adapters/api" }
+sdq-db = { path = "adapters/db" }
+sdq-xslx = { path = "adapters/xslx" }

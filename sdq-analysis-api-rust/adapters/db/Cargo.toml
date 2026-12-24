@@ -5,8 +5,8 @@ edition = "2024"
 
 [dependencies]
 # Internal
-sdq-model = { path = "../../domain/model" }
-sdq-service = { path = "../../domain/service" }
+sdq-model = { workspace = true }
+sdq-service = { workspace = true }
 
 # External
 sqlx = { version = "0.9", features = [
