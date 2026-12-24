@@ -1,11 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_GOAL_URL, type GboSubmission } from "./gboApi";
 
 function useSubmitGbo() {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useMutation<void, Error, GboSubmission>({
     mutationFn: async (gboSubmission) => {
@@ -19,7 +17,7 @@ function useSubmitGbo() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to submit score: " + response.statusText,

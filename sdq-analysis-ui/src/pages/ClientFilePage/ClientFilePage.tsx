@@ -1,7 +1,6 @@
 import React from "react";
 import { Link, useParams } from "react-router";
 import useClient from "@/api/ClientApi/useClient";
-import InProgressSpinner from "@/components/InProgressSpinner";
 import ClientCard from "@/pages/ClientFilePage/ClientListView/ClientCard";
 import AssessorPicker from "@/components/AssessorPicker/AssessorPicker";
 import { DEFAULT_ASSESSOR, type Assessor } from "@/api/types";
@@ -15,7 +14,7 @@ function ClientFilePage() {
   const [assessor, setAssessor] = React.useState<Assessor>(DEFAULT_ASSESSOR);
 
   if (!client) {
-    return <InProgressSpinner />;
+    return <p role="status">Loading client file...</p>;
   }
 
   return (

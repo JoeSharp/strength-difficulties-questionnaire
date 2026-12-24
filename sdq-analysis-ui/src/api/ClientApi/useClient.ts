@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import useAppNotificationContext from "@/context/AppNotificationContext";
-import useInProgressContext from "@/context/InProgressContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_CLIENT_URL, type ClientFile, parseFile } from "./clientApi";
 
 function useClient(clientId?: string) {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useQuery<ClientFile>({
     queryKey: ["clientFile", clientId],
@@ -16,7 +14,7 @@ function useClient(clientId?: string) {
         const response = await fetch(`${BASE_CLIENT_URL}/${clientId}`);
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to fetch scores: " + response.statusText,

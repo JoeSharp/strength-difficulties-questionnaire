@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_GOAL_URL, type Goal } from "./gboApi";
 
 function useGoalsForClient(clientId: string) {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useQuery<Goal[], void>({
     queryKey: ["goalsForClient", clientId],
@@ -16,7 +14,7 @@ function useGoalsForClient(clientId: string) {
         const response = await fetch(`${BASE_GOAL_URL}/forClient/${clientId}`);
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to fetch goals: " + response.statusText,

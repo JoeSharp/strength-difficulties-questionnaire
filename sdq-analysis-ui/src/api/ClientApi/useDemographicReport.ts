@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import useAppNotificationContext from "@/context/AppNotificationContext";
-import useInProgressContext from "@/context/InProgressContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import {
   BASE_CLIENT_URL,
   EMPTY_DEMOGRAPHIC_REPORT,
@@ -13,8 +12,7 @@ interface IUseDemographicReport {
 }
 
 function useDemographicReport(tableName: string): IUseDemographicReport {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
   const query = useQuery<DemographicReport, Error, void>({
     queryKey: ["demographicReport", tableName],
     queryFn: async () => {
@@ -26,7 +24,7 @@ function useDemographicReport(tableName: string): IUseDemographicReport {
         );
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to fetch demographic report: " + response.statusText,

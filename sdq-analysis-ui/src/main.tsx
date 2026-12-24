@@ -3,8 +3,7 @@ import { BrowserRouter } from "react-router";
 
 import "./styles/index.scss";
 
-import InProgressContextProvider from "./context/InProgressContext/InProgressContextProvider";
-import ApplicationErrorContextProvider from "./context/AppNotificationContext/AppNotificationContextProvider";
+import AppFeedbackContextProvider from "./context/AppFeedbackContext/AppFeedbackContextProvider";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AppRoutes from "./pages/AppRoutes/AppRoutes";
 
@@ -22,11 +21,9 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <QueryClientProvider client={queryClient}>
-      <ApplicationErrorContextProvider>
-        <InProgressContextProvider>
-          <AppRoutes />
-        </InProgressContextProvider>
-      </ApplicationErrorContextProvider>
+      <AppFeedbackContextProvider>
+        <AppRoutes />
+      </AppFeedbackContextProvider>
     </QueryClientProvider>
   </BrowserRouter>,
 );

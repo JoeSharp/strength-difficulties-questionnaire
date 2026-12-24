@@ -1,11 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_GOAL_URL, type Goal } from "./gboApi";
 
 function useUpdateGoal() {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useMutation<Goal, Error, Goal>({
     mutationFn: async (goal) => {
@@ -19,7 +17,7 @@ function useUpdateGoal() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to update goal: " + response.statusText,

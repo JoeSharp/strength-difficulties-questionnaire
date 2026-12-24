@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BASE_CLIENT_URL } from "@/api/ClientApi/clientApi";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 
 export function useDeleteAllClients() {
   const queryClient = useQueryClient();
-  const { beginJob, endJob } = useInProgressContext();
-  const { addMessage } = useAppNotificationContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useMutation({
     mutationFn: async () => {
@@ -18,14 +16,14 @@ export function useDeleteAllClients() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to delete all clients: " + response.statusText,
           );
           throw new Error("Network response was not ok");
         }
-        addMessage(
+        addNotification(
           "success",
           response.status,
           "Successfully deleted all clients",

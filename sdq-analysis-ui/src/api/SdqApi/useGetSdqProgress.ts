@@ -1,12 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_SDQ_URL, type SdqProgressSummary } from "./sdqApi";
 import type { Assessor } from "../types";
 
 function useGetSdqProgress(clientId: string, assessor: Assessor) {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
   return useQuery<SdqProgressSummary>({
     queryKey: ["sdqProgressForClient", clientId, assessor],
     queryFn: async () => {
@@ -22,7 +20,7 @@ function useGetSdqProgress(clientId: string, assessor: Assessor) {
         );
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to query SDQ summaries: " + response.statusText,

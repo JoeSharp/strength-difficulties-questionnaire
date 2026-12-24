@@ -1,12 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BASE_CLIENT_URL } from "@/api/ClientApi/clientApi";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 
 export function useDeleteClient() {
   const queryClient = useQueryClient();
-  const { beginJob, endJob } = useInProgressContext();
-  const { addMessage } = useAppNotificationContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useMutation({
     mutationFn: async (clientId: string) => {
@@ -18,7 +16,7 @@ export function useDeleteClient() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to delete client: " + response.statusText,

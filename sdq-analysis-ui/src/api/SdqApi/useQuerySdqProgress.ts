@@ -1,6 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import {
   BASE_SDQ_URL,
   type SdqQueryDTO,
@@ -8,8 +7,7 @@ import {
 } from "./sdqApi";
 
 function useQuerySdqProgress() {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
   return useMutation<SdqProgressSummaryByClient, Error, SdqQueryDTO>({
     mutationFn: async (query) => {
       const jobId = beginJob("Querying SDQ summaries");
@@ -22,7 +20,7 @@ function useQuerySdqProgress() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to query SDQ summaries: " + response.statusText,

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import {
   BASE_CLIENT_URL,
   parseFile,
@@ -13,8 +12,7 @@ interface IUseClients {
 }
 
 function useClients(): IUseClients {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   const query = useQuery<ClientFile[]>({
     queryKey: ["clientFiles"],
@@ -25,7 +23,7 @@ function useClients(): IUseClients {
         const response = await fetch(BASE_CLIENT_URL);
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to fetch file: " + response.statusText,

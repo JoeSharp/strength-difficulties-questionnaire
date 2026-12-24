@@ -1,0 +1,82 @@
+.app-feedback-stream {
+  position: fixed;
+  top: 5.5rem;
+  right: 1rem;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.app-feedback-job,
+.app-feedback-notification {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  color: #242424;
+  background: #fff;
+  border: 1px solid #ded7ea;
+  border-left: 4px solid #4e03c6;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 14%);
+  font-size: 0.9rem;
+}
+
+.app-feedback-notification {
+  pointer-events: auto;
+}
+
+.app-feedback-notification--danger {
+  border-left-color: #b42318;
+}
+
+.app-feedback-notification--success {
+  border-left-color: #138a43;
+}
+
+.app-feedback-notification--warning {
+  border-left-color: #b7791f;
+}
+
+.app-feedback-notification button {
+  flex: 0 0 auto;
+}
+
+.app-feedback-spinner {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+  border: 2px solid rgb(78 3 198 / 20%);
+  border-top-color: #4e03c6;
+  border-radius: 50%;
+  animation: app-feedback-spin 0.8s linear infinite;
+}
+
+.app-feedback-complete {
+  display: inline-grid;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+  place-items: center;
+  color: #138a43;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+@keyframes app-feedback-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-feedback-spinner {
+    animation: none;
+  }
+}

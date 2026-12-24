@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router";
-import AppNotifications from "@/components/AppNotifications";
 
 import "./SdqNav.css";
 
@@ -32,7 +31,6 @@ const SdqNav: React.FC = () => {
         </li>
       </ul>
       <div className="nav-right">
-        <AppNotifications />
         <button onClick={onClickLogout}>Logout</button>
       </div>
     </nav>

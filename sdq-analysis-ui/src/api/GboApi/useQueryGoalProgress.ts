@@ -1,11 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { BASE_GOAL_URL, type GoalProgress, type GoalQueryDTO } from "./gboApi";
 
 function useQueryGoalProgress() {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
   return useMutation<GoalProgress[], Error, GoalQueryDTO>({
     mutationFn: async (query) => {
       const jobId = beginJob("Querying goal progress");
@@ -18,7 +16,7 @@ function useQueryGoalProgress() {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to query goal progress: " + response.statusText,

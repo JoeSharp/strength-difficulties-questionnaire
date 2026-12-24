@@ -1,14 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import {
   BASE_REPORTING_PERIOD_URL,
   type ReportingPeriod,
 } from "./reportingPeriodApi";
 
 function useReportingPeriods(clientId: string) {
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   return useQuery<ReportingPeriod[]>({
     queryKey: ["reportingPeriods", clientId],
@@ -25,7 +23,7 @@ function useReportingPeriods(clientId: string) {
         );
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to query reporting periods: " + response.statusText,

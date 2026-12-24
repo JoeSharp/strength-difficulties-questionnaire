@@ -1,7 +1,6 @@
 import React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import useInProgressContext from "@/context/InProgressContext";
-import useAppNotificationContext from "@/context/AppNotificationContext";
+import useAppFeedbackContext from "@/context/AppFeedbackContext";
 import { EMPTY_PARSED_FILE, type ParsedFile } from "./uploadApi";
 
 interface IUseUploadApi {
@@ -12,8 +11,7 @@ interface IUseUploadApi {
 function useUploadApi(): IUseUploadApi {
   const queryClient = useQueryClient();
   const [lastFile, setLastFile] = React.useState<ParsedFile>(EMPTY_PARSED_FILE);
-  const { addMessage } = useAppNotificationContext();
-  const { beginJob, endJob } = useInProgressContext();
+  const { addNotification, beginJob, endJob } = useAppFeedbackContext();
 
   const mutation = useMutation({
     mutationFn: async (formData: FormData) => {
@@ -26,7 +24,7 @@ function useUploadApi(): IUseUploadApi {
         });
 
         if (!response.ok) {
-          addMessage(
+          addNotification(
             "danger",
             response.status,
             "Failed to submit file: " + response.statusText,
@@ -34,7 +32,7 @@ function useUploadApi(): IUseUploadApi {
           throw new Error("Network response was not ok");
         }
 
-        addMessage("success", response.status, "File Submitted Successfully");
+        addNotification("success", response.status, "File Submitted Successfully");
         return (await response.json()) as ParsedFile[];
       } finally {
         endJob(jobId);

@@ -62,8 +62,10 @@ build-submission-api:
     cd {{ SUBMISSION_API_MODULE }} && go build -o dist/sdq-submission-api-go ./app
 
 # Runs the analysis UI in hot reloading mode.
-run-analysis-ui: install-analysis-ui
+run-analysis-ui-dev:
     npm run dev --prefix {{ ANALYSIS_UI_MODULE }}
+
+run-analysis-ui: install-analysis-ui run-analysis-ui-dev
 
 # Runs the submission UI in hot reloading mode
 run-submission-ui: install-submission-ui
