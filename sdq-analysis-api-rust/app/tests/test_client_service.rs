@@ -520,6 +520,98 @@ async fn test_create_and_list_reporting_periods_through_rest_api() {
 }
 
 #[tokio::test]
+async fn test_record_sdq_response_through_rest_api() {
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+    let create_client_response = client
+        .post(format!("{base_url}/client"))
+        .json(&json!({
+            "codeName": "SDQ response API client",
+            "ethnicity": "WHITE_BRITISH",
+            "fundingSources": [],
+            "interventions": [],
+            "disabilityTypes": [],
+            "aces": {}
+        }))
+        .send()
+        .await
+        .expect("client creation request should reach the API");
+    assert!(create_client_response.status().is_success());
+    let created_client: Value = create_client_response
+        .json()
+        .await
+        .expect("client creation response should be JSON");
+    let client_id = created_client["clientId"]
+        .as_str()
+        .expect("created client should have an ID");
+
+    let create_period_response = client
+        .post(format!("{base_url}/reportingPeriod/forClient/{client_id}"))
+        .json(&json!({"period": "2026-09-01"}))
+        .send()
+        .await
+        .expect("reporting period creation request should reach the API");
+    assert_eq!(
+        create_period_response.status(),
+        reqwest::StatusCode::CREATED
+    );
+    let created_period: Value = create_period_response
+        .json()
+        .await
+        .expect("reporting period creation response should be JSON");
+    let period_id = created_period["periodId"]
+        .as_str()
+        .expect("created reporting period should have an ID");
+
+    let scores = json!([
+        {"statement": "CONSIDERATE", "score": 2},
+        {"statement": "RESTLESS", "score": 1}
+    ]);
+    let record_response = client
+        .post(format!("{base_url}/sdq/{period_id}/School"))
+        .json(&json!({"scores": scores}))
+        .send()
+        .await
+        .expect("SDQ response submission should reach the API");
+    assert_eq!(record_response.status(), reqwest::StatusCode::CREATED);
+
+    let get_response = client
+        .get(format!("{base_url}/sdq/{period_id}/School"))
+        .send()
+        .await
+        .expect("SDQ response retrieval should reach the API");
+    assert!(get_response.status().is_success());
+    let submission: Value = get_response
+        .json()
+        .await
+        .expect("SDQ submission response should be JSON");
+    assert_eq!(submission["periodId"], period_id);
+    assert_eq!(submission["assessor"], "School");
+    let scores = submission["scores"]
+        .as_array()
+        .expect("submission should contain scores");
+    assert_eq!(scores.len(), 2);
+    assert!(
+        scores
+            .iter()
+            .any(|score| score == &json!({"statement": "CONSIDERATE", "score": 2}))
+    );
+    assert!(
+        scores
+            .iter()
+            .any(|score| score == &json!({"statement": "RESTLESS", "score": 1}))
+    );
+
+    let delete_response = client
+        .delete(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("cleanup request should reach the API");
+    assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
 async fn test_reference_response_includes_categories_and_statements() {
     let (base_url, server) = start_test_api().await;
     let client = reqwest::Client::new();

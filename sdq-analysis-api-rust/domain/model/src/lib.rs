@@ -452,7 +452,7 @@ pub struct Statement {
     pub is_true_positive: bool,
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SdqScore {
     pub statement: String,

@@ -1,6 +1,7 @@
 use axum::{
     Json, Router,
     extract::{Path, State},
+    http::StatusCode,
     routing::{get, post},
 };
 use chrono::NaiveDate;
@@ -15,6 +16,12 @@ use crate::{
     build_api::AppState,
 };
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordSdqResponseDTO {
+    scores: Vec<sdq_model::SdqScore>,
+}
+
 async fn get_submission(
     state: State<AppState>,
     Path((period_id, assessor)): Path<(Uuid, Assessor)>,
@@ -25,6 +32,23 @@ async fn get_submission(
         .await
         .map(Json)
         .map_err(|e| AppError::Sdq(e))
+}
+
+async fn record_response(
+    state: State<AppState>,
+    Path((period_id, assessor)): Path<(Uuid, Assessor)>,
+    Json(RecordSdqResponseDTO { scores }): Json<RecordSdqResponseDTO>,
+) -> Result<StatusCode, AppError> {
+    state
+        .sdq_service
+        .record_response(SdqSubmission {
+            period_id,
+            assessor,
+            scores,
+        })
+        .await
+        .map(|()| StatusCode::CREATED)
+        .map_err(AppError::Sdq)
 }
 
 async fn get_submission_summary(
@@ -119,7 +143,10 @@ async fn query_sdq_progress(
 
 pub fn build_sdq_api() -> Router<AppState> {
     return Router::new()
-        .route("/{period_id}/{assessor}", get(get_submission))
+        .route(
+            "/{period_id}/{assessor}",
+            get(get_submission).post(record_response),
+        )
         .route(
             "/{period_id}/{assessor}/summary",
             get(get_submission_summary),
