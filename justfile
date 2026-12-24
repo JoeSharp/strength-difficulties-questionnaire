@@ -55,14 +55,10 @@ run-submission-api-build-ui: build-submission-ui run-submission-api
 build-analysis-api:
     cargo build --manifest-path {{ ANALYSIS_API_MODULE }}/app/Cargo.toml
 
-# Build the UI and bundle into application JAR file
-build-analysis-api:
-    cargo build --manifest-path sdq-analysis-api/app/Cargo.toml
-
 dependencies-analysis-api:
     cargo outdated --workspace --manifest-path {{ ANALYSIS_API_MODULE }}/Cargo.toml
 
-build-analysis-api:
+build-submission-api:
     cd {{ SUBMISSION_API_MODULE }} && go build -o dist/sdq-submission-api-go ./app
 
 # Runs the analysis UI in hot reloading mode.
@@ -113,24 +109,17 @@ docker-stop-test:
 # Stop any docker containers relating to this application
 docker-stop-all: docker-stop docker-stop-test
 
-docker-build-analysis-api:
+docker-build-analysis-app:
     docker build -t {{ ANALYSIS_API_MODULE }} -f Dockerfile.analysis .
 
-docker-build-submission-api:
+docker-build-submission-app:
     docker build -t {{ SUBMISSION_API_MODULE }} -f Dockerfile.submission .
 
 # Build the Docker image for the database migration
 docker-build-db-migration:
     docker build -t {{ DB_MODULE }} {{ DB_MODULE }}/.
 
-build: \
-    build-analysis-ui \
-    build-submission-ui \
-    build-analysis-api \
-    build-analysis-api \
-    docker-build-db-migration \
-    docker-build-analysis-api \
-    docker-build-submission-api
+build: build-analysis-ui build-submission-ui build-analysis-api build-submission-api docker-build-db-migration docker-build-analysis-app docker-build-submission-app
 
 # Run the migration on its own
 database-migrate:

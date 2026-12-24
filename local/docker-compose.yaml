@@ -5,8 +5,8 @@ services:
     build: 
       context: ..
       dockerfile: Dockerfile.submission
-    image: ${SUBMISSION_API_MODULE_GO}
-    container_name: ${SUBMISSION_API_MODULE_GO}
+    image: ${SUBMISSION_API_MODULE}
+    container_name: ${SUBMISSION_API_MODULE}
     networks:
       - sdq
     profiles:
