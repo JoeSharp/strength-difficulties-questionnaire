@@ -174,6 +174,6 @@ fn parse_goal_type(cell: &DataType) -> Option<GoalType> {
     Some(
         GoalType::iter()
             .find(|goal_type| goal_type.to_string() == value)
-            .unwrap_or_else(GoalType::default_value),
+            .unwrap_or_else(GoalType::default),
     )
 }

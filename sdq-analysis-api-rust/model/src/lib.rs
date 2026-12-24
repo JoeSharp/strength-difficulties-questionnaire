@@ -48,8 +48,8 @@ pub enum GoalType {
     Unknown,
 }
 
-impl GoalType {
-    pub fn default_value() -> GoalType {
+impl Default for GoalType {
+    fn default() -> GoalType {
         GoalType::Unknown
     }
 }
@@ -62,8 +62,8 @@ pub enum Posture {
     Unknown,
 }
 
-impl Posture {
-    pub fn default_value() -> Posture {
+impl Default for Posture {
+    fn default() -> Posture {
         Posture::Unknown
     }
 }
@@ -87,8 +87,8 @@ pub enum Gender {
     PreferNotToSay,
 }
 
-impl Gender {
-    pub fn default_value() -> Gender {
+impl Default for Gender {
+    fn default() -> Gender {
         Gender::PreferNotToSay
     }
 }
@@ -113,8 +113,8 @@ pub enum Council {
     #[strum(serialize = "UNKNOWN", to_string = "Unknown")]
     Unknown,
 }
-impl Council {
-    pub fn default_value() -> Council {
+impl Default for Council {
+    fn default() -> Council {
         Council::Unknown
     }
 }
@@ -141,8 +141,8 @@ pub enum Ethnicity {
     Other,
 }
 
-impl Ethnicity {
-    pub fn default_value() -> Ethnicity {
+impl Default for Ethnicity {
+    fn default() -> Ethnicity {
         Ethnicity::Other
     }
 }
@@ -158,8 +158,8 @@ pub enum DisabilityStatus {
     PreferNotToSay,
 }
 
-impl DisabilityStatus {
-    pub fn default_value() -> DisabilityStatus {
+impl Default for DisabilityStatus {
+    fn default() -> DisabilityStatus {
         DisabilityStatus::PreferNotToSay
     }
 }
@@ -204,8 +204,8 @@ pub enum DisabilityType {
     NotApplicable,
 }
 
-impl DisabilityType {
-    pub fn default_value() -> DisabilityType {
+impl Default for DisabilityType {
+    fn default() -> DisabilityType {
         DisabilityType::NotApplicable
     }
 }
@@ -226,8 +226,8 @@ pub enum CareExperience {
     Unknown,
 }
 
-impl CareExperience {
-    pub fn default_value() -> CareExperience {
+impl Default for CareExperience {
+    fn default() -> CareExperience {
         CareExperience::Unknown
     }
 }
@@ -258,8 +258,8 @@ pub enum FundingSource {
     Unknown,
 }
 
-impl FundingSource {
-    pub fn default_value() -> FundingSource {
+impl Default for FundingSource {
+    fn default() -> FundingSource {
         FundingSource::Unknown
     }
 }
@@ -275,8 +275,8 @@ pub enum InterventionType {
     Unknown,
 }
 
-impl InterventionType {
-    pub fn default_value() -> InterventionType {
+impl Default for InterventionType {
+    fn default() -> InterventionType {
         InterventionType::Unknown
     }
 }
@@ -314,8 +314,8 @@ pub enum AceType {
     Generic,
 }
 
-impl AceType {
-    pub fn default_value() -> AceType {
+impl Default for AceType {
+    fn default() -> AceType {
         AceType::Generic
     }
 }
@@ -331,8 +331,8 @@ pub enum EnglishAsAdditionalLanguage {
     PreferNotToSay,
 }
 
-impl EnglishAsAdditionalLanguage {
-    pub fn default_value() -> EnglishAsAdditionalLanguage {
+impl Default for EnglishAsAdditionalLanguage {
+    fn default() -> EnglishAsAdditionalLanguage {
         EnglishAsAdditionalLanguage::PreferNotToSay
     }
 }

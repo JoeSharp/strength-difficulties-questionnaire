@@ -82,42 +82,31 @@ pub fn parse_client(
     let gender = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| s.parse::<Gender>().unwrap_or(Gender::default_value()));
+        .map(|s| s.parse::<Gender>().unwrap_or_default());
     let council = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| {
-            s.parse::<sdq_model::Council>()
-                .unwrap_or(sdq_model::Council::default_value())
-        });
+        .map(|s| s.parse::<sdq_model::Council>().unwrap_or_default());
     let ethnicity = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| {
-            s.parse::<sdq_model::Ethnicity>()
-                .unwrap_or(sdq_model::Ethnicity::default_value())
-        });
+        .map(|s| s.parse::<sdq_model::Ethnicity>().unwrap_or_default());
     let eal = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
         .map(|s| {
             s.parse::<sdq_model::EnglishAsAdditionalLanguage>()
-                .unwrap_or(sdq_model::EnglishAsAdditionalLanguage::default_value())
+                .unwrap_or_default()
         });
     let disability_status = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| {
-            s.parse::<sdq_model::DisabilityStatus>()
-                .unwrap_or(sdq_model::DisabilityStatus::default_value())
-        });
+        .map(|s| s.parse::<sdq_model::DisabilityStatus>().unwrap_or_default());
     let mut disability_types: Vec<DisabilityType> = Vec::new();
     for _ in 0..number_disability_types {
         if let Some(cell) = answers_row.get(cell_num.fetch_add(1, Ordering::SeqCst)) {
             if let Some(s) = cell.get_string() {
-                let disability_type = s
-                    .parse::<DisabilityType>()
-                    .unwrap_or(DisabilityType::default_value());
+                let disability_type = s.parse::<DisabilityType>().unwrap_or_default();
                 if disability_type != DisabilityType::NotApplicable {
                     disability_types.push(disability_type);
                 }
@@ -127,19 +116,15 @@ pub fn parse_client(
     let care_experience = answers_row
         .get(cell_num.fetch_add(1, Ordering::SeqCst))
         .map(|cell| cell.get_string().unwrap_or_default())
-        .map(|s| {
-            s.parse::<sdq_model::CareExperience>()
-                .unwrap_or(sdq_model::CareExperience::default_value())
-        });
+        .map(|s| s.parse::<sdq_model::CareExperience>().unwrap_or_default());
 
     let mut interventions: Vec<sdq_model::Intervention> = Vec::new();
     for _ in 0..NUMBER_INTERVENTION_TYPES {
         let intervention_cell_num = cell_num.fetch_add(1, Ordering::SeqCst);
         if let Some(cell) = answers_row.get(intervention_cell_num) {
             if let Some(s) = cell.get_string() {
-                let intervention_type = s
-                    .parse::<sdq_model::InterventionType>()
-                    .unwrap_or(sdq_model::InterventionType::default_value());
+                let intervention_type =
+                    s.parse::<sdq_model::InterventionType>().unwrap_or_default();
                 if intervention_type != sdq_model::InterventionType::Unknown {
                     let sessions = match format {
                         WorkbookFormat::Original => 0,
@@ -180,9 +165,7 @@ pub fn parse_client(
                 if let Some(ace_score) = get_cell_number(column) {
                     if let Some(ace_type_str) = extended_ace_headings_row.get(ace_cell_num) {
                         if let Some(ace_type_str) = ace_type_str.get_string() {
-                            let ace_type = ace_type_str
-                                .parse::<AceType>()
-                                .unwrap_or(AceType::default_value());
+                            let ace_type = ace_type_str.parse::<AceType>().unwrap_or_default();
                             aces.insert(ace_type, ace_score as i32);
                         }
                     }
