@@ -388,6 +388,34 @@ async fn test_file_7_sdq_progress_through_rest_api() {
         json!({"first": 21, "last": 15, "delta": -6})
     );
 
+    let periods_response = client
+        .get(format!("{base_url}/reportingPeriod/forClient/{client_id}"))
+        .send()
+        .await
+        .expect("reporting periods request should reach the API");
+    assert!(periods_response.status().is_success());
+    let periods: Value = periods_response
+        .json()
+        .await
+        .expect("reporting periods response should be JSON");
+    let period_id = periods[0]["periodId"]
+        .as_str()
+        .expect("uploaded reporting period should have an ID");
+
+    let submission_response = client
+        .get(format!("{base_url}/sdq/{period_id}/School"))
+        .send()
+        .await
+        .expect("SDQ submission request should reach the API");
+    assert!(submission_response.status().is_success());
+    let submission: Value = submission_response
+        .json()
+        .await
+        .expect("SDQ submission response should be JSON");
+    let score = &submission["scores"][0];
+    assert!(score["statement"].is_string());
+    assert!(score["statement"]["key"].is_null());
+
     let delete_response = client
         .delete(format!("{base_url}/client/{client_id}"))
         .send()

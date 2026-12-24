@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use sdq_model::{
-    Assessor, Category, DemographicField, DemographicFilter, Posture, Progress, SdqError,
-    SdqProgressSummary, SdqScore, SdqSubmission, SdqSubmissionSummary, Statement,
+    Assessor, DemographicField, DemographicFilter, Progress, SdqError, SdqProgressSummary,
+    SdqScore, SdqSubmission, SdqSubmissionSummary,
 };
 use sdq_service::sdq::SdqService;
 use serde_json::Value;
@@ -22,28 +22,14 @@ impl SdqServiceSqlxImpl {
 #[derive(sqlx::FromRow)]
 struct SdqSubmissionRow {
     score: i64,
-    order: i64,
     statement_key: String,
-    category: String,
-    posture: String,
-    description: Option<String>,
-    is_true_positive: bool,
 }
 
 impl From<SdqSubmissionRow> for SdqScore {
     fn from(raw: SdqSubmissionRow) -> Self {
         SdqScore {
             score: raw.score,
-            statement: Statement {
-                category: Category {
-                    category: raw.category,
-                    posture: Posture::from_str(&raw.posture).unwrap_or(Posture::Unknown),
-                },
-                description: raw.description,
-                is_true_positive: raw.is_true_positive,
-                key: raw.statement_key,
-                order: raw.order,
-            },
+            statement: raw.statement_key,
         }
     }
 }
@@ -65,7 +51,7 @@ impl SdqService for SdqServiceSqlxImpl {
             )
             .bind(sdq.period_id)
             .bind(sdq.assessor.to_string())
-            .bind(score.statement.key)
+            .bind(score.statement)
             .bind(score.score)
             .execute(&mut *transaction)
             .await
@@ -83,21 +69,9 @@ impl SdqService for SdqServiceSqlxImpl {
     ) -> Result<SdqSubmission, SdqError> {
         sqlx::query_as::<_, SdqSubmissionRow>(
             r#"
-            SELECT
-            s.statement as statement_key,
-            s.score::BIGINT as score,
-            st.order::BIGINT as order,
-            st.category as category,
-            c.posture as posture,
-            st.description as description,
-            st.is_true_positive as is_true_positive
-          FROM
-            sdq s
-          INNER JOIN sdq_statement st
-          ON s.statement = st.statement_key
-          INNER JOIN sdq_category c
-          ON st.category = c.category
-          WHERE period_id = $1 AND assessor = $2
+            SELECT statement as statement_key, score::BIGINT as score
+            FROM sdq
+            WHERE period_id = $1 AND assessor = $2
             "#,
         )
         .bind(period_id)

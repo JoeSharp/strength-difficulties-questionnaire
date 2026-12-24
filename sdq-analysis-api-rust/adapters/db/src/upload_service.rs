@@ -162,7 +162,7 @@ impl UploadService for UploadServiceSqlxImpl {
                     )
                     .bind(submission.period_id)
                     .bind(submission.assessor.to_string())
-                    .bind(&score.statement.key)
+                    .bind(&score.statement)
                     .bind(score.score)
                     .execute(&mut *transaction)
                     .await

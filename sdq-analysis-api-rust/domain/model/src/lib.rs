@@ -455,7 +455,7 @@ pub struct Statement {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SdqScore {
-    pub statement: Statement,
+    pub statement: String,
     pub score: i64,
 }
 

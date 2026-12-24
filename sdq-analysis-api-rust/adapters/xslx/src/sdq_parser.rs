@@ -57,7 +57,7 @@ pub fn parse_sdq(
                         .sum();
 
                     SdqScore {
-                        statement: statement.clone(),
+                        statement: statement.key.clone(),
                         score,
                     }
                 })
