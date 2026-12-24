@@ -370,7 +370,7 @@ pub struct DemographicFilter {
     pub values: Vec<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SdqClient {
     pub client_id: Uuid,

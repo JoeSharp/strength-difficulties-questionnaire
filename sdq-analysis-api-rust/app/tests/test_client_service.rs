@@ -111,6 +111,67 @@ async fn test_demographic_report() {
 }
 
 #[tokio::test]
+async fn test_create_and_update_client_through_rest_api() {
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+    let new_client = json!({
+        "codeName": "REST-created client",
+        "dateOfBirth": "2015-04-03",
+        "fundingSources": [],
+        "interventions": [],
+        "disabilityTypes": [],
+        "aces": {}
+    });
+
+    let create_response = client
+        .post(format!("{base_url}/client"))
+        .json(&new_client)
+        .send()
+        .await
+        .expect("client creation request should reach the API");
+    assert!(create_response.status().is_success());
+    let created_client: Value = create_response
+        .json()
+        .await
+        .expect("client creation response should be JSON");
+    let client_id = created_client["clientId"]
+        .as_str()
+        .expect("created client should have a generated ID")
+        .to_string();
+    assert_eq!(created_client["codeName"], "REST-created client");
+
+    let updated_client = json!({
+        "clientId": client_id,
+        "codeName": "REST-updated client",
+        "dateOfBirth": "2015-04-03",
+        "fundingSources": [],
+        "interventions": [],
+        "disabilityTypes": [],
+        "aces": {}
+    });
+    let update_response = client
+        .put(format!("{base_url}/client"))
+        .json(&updated_client)
+        .send()
+        .await
+        .expect("client update request should reach the API");
+    assert!(update_response.status().is_success());
+    let updated_client_response: Value = update_response
+        .json()
+        .await
+        .expect("client update response should be JSON");
+    assert_eq!(updated_client_response["codeName"], "REST-updated client");
+
+    let delete_response = client
+        .delete(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("cleanup request should reach the API");
+    assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
 async fn test_upload_example_workbook_through_rest_api() {
     let filename = "Master Data Record 14.09.26 revised.xlsx";
     let (base_url, server) = start_test_api().await;
