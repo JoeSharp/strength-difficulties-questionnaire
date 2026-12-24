@@ -85,14 +85,14 @@ run-tests: docker-run-test-deps
 
 # Run the app images as they are
 docker-run-app-no-build:
-    docker compose -f local/docker-compose.yaml --profile api up -d --wait
+    docker compose -f local/docker-compose.yaml --profile analysis up -d --wait
 
 # Run the entire system up within Docker
 docker-run-app:
-    docker compose -f local/docker-compose.yaml --profile api --profile api-go up --build -d --wait
+    docker compose -f local/docker-compose.yaml --profile analysis-app --profile submission-app up --build -d --wait
 
 docker-run-go:
-    docker compose -f local/docker-compose.yaml --profile api-go up --build --wait
+    docker compose -f local/docker-compose.yaml --profile submission-app up --build --wait
 
 # Run the app dependencies in docker, but not the app itself
 docker-run-deps:
@@ -100,11 +100,11 @@ docker-run-deps:
 
 # Stop the application stack
 docker-stop:
-    docker compose -f local/docker-compose.yaml --profile api --profile api-go down
+    docker compose -f local/docker-compose.yaml --profile analysis-app --profile submission-app down
 
 # Stop the test dependencies
 docker-stop-test:
-    docker compose -f local/docker-compose.test.yaml --profile api --profile api-go down
+    docker compose -f local/docker-compose.test.yaml --profile analysis-app --profile submission-app down
 
 # Stop any docker containers relating to this application
 docker-stop-all: docker-stop docker-stop-test

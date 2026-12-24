@@ -13,6 +13,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY ${ANALYSIS_UI_MODULE}/ .
 RUN npm run build
 
+# Build the rust application
 FROM rust:${RUST_VERSION}-alpine3.22 AS rust-builder
 ARG APP_NAME=sdq-analysis-api
 WORKDIR /app
@@ -28,6 +29,7 @@ RUN --mount=type=bind,source=sdq-analysis-api,target=/src \
     cargo build --locked --release && \
     cp /app/target/release/$APP_NAME /bin/server
 
+# Build the leanest image to host the rust application
 FROM scratch AS rust
 COPY --from=rust-builder /bin/server /bin/
 COPY --from=ui-builder /ui/dist /dist
