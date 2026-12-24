@@ -1,4 +1,4 @@
-import type { ReportingPeriod } from "@/api/SdqApi/sdqApi";
+import type { ReportingPeriod } from "@/api/ReportingPeriodApi/reportingPeriodApi";
 import useQuerySdqSummary from "@/api/SdqApi/useQuerySdqSummary";
 import type { Assessor } from "@/api/types";
 import KeyedCountCell from "@/components/SdqSummaryTable/KeyedCountCell";

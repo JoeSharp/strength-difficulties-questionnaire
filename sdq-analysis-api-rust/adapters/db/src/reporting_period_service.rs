@@ -67,6 +67,15 @@ impl ReportingPeriodService for ReportingPeriodServiceSqlxImpl {
         .map(|raw_vec| raw_vec.into_iter().map(ReportingPeriod::from).collect())
     }
 
+    async fn delete_by_id(&self, period_id: &Uuid) -> Result<(), SdqError> {
+        sqlx::query("DELETE FROM reporting_period WHERE period_id = $1")
+            .bind(period_id)
+            .execute(&self.pool)
+            .await
+            .map_err(|e| SdqError::Db(e.to_string()))
+            .map(|_| ())
+    }
+
     async fn delete_all(&self) -> Result<(), SdqError> {
         sqlx::query("DELETE FROM reporting_period")
             .execute(&self.pool)

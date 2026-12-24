@@ -1,4 +1,4 @@
-import useSdqReportingPeriods from "@/api/SdqApi/useSdqReportingPeriods";
+import useReportingPeriods from "@/api/ReportingPeriodApi/useReportingPeriods";
 import type { Assessor } from "@/api/types";
 import ReportingPeriodCard from "./ReportingPeriodCard";
 
@@ -11,7 +11,7 @@ type Props = {
 };
 
 const SdqReportingPeriods: React.FC<Props> = ({ clientId, assessor }) => {
-  const { data: reportingPeriods } = useSdqReportingPeriods(clientId);
+  const { data: reportingPeriods } = useReportingPeriods(clientId);
   return (
     <div>
       <h2>SDQ Reporting Periods</h2>

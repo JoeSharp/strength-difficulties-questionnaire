@@ -1,4 +1,5 @@
 import type { Assessor, DemographicFilter } from "../types";
+import type { ReportingPeriod } from "../ReportingPeriodApi/reportingPeriodApi";
 
 export const BASE_SDQ_URL = "/api/sdq";
 
@@ -60,12 +61,6 @@ export const POSTURES: string[] = [
 export type StatementResponse = {
   statement: Statement;
   score: number;
-};
-
-export type ReportingPeriod = {
-  clientId: string;
-  periodId: string;
-  period: string;
 };
 
 export type SdqReportingPeriod = {

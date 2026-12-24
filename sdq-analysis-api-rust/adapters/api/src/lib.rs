@@ -5,5 +5,6 @@ mod client_api;
 mod enum_value;
 mod goal_api;
 mod reference_api;
+mod reporting_period_api;
 mod sdq_api;
 mod upload_api;

@@ -3,8 +3,7 @@ use std::collections::HashMap;
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use sdq_model::{
-    Assessor, DemographicFilter, ReportingPeriod, SdqError, SdqProgressSummary, SdqSubmission,
-    SdqSubmissionSummary,
+    Assessor, DemographicFilter, SdqError, SdqProgressSummary, SdqSubmission, SdqSubmissionSummary,
 };
 
 use uuid::Uuid;
@@ -21,10 +20,6 @@ pub trait SdqService {
         period_id: &Uuid,
         assessor: &Assessor,
     ) -> Result<SdqSubmissionSummary, SdqError>;
-    async fn get_reporting_periods(
-        &self,
-        client_id: &Uuid,
-    ) -> Result<Vec<ReportingPeriod>, SdqError>;
     async fn query_sdq_progress(
         &self,
         assessors: &Vec<Assessor>,

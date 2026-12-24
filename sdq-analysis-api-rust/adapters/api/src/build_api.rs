@@ -9,7 +9,8 @@ use sdq_service::{
 
 use crate::{
     admin_api::build_admin_api, client_api::build_client_api, goal_api::build_goal_api,
-    reference_api::build_reference_api, sdq_api::build_sdq_api, upload_api::build_upload_api,
+    reference_api::build_reference_api, reporting_period_api::build_reporting_period_api,
+    sdq_api::build_sdq_api, upload_api::build_upload_api,
 };
 
 #[derive(Clone)]
@@ -29,6 +30,7 @@ pub fn build_api(state: AppState) -> Router {
     let client_api = build_client_api();
     let goal_api = build_goal_api();
     let reference_api = build_reference_api();
+    let reporting_period_api = build_reporting_period_api();
     let sdq_api = build_sdq_api();
     let upload_api = build_upload_api();
 
@@ -37,6 +39,7 @@ pub fn build_api(state: AppState) -> Router {
         .nest("/client", client_api)
         .nest("/goal", goal_api)
         .nest("/reference", reference_api)
+        .nest("/reportingPeriod", reporting_period_api)
         .nest("/sdq", sdq_api)
         .merge(upload_api)
         .with_state(state)

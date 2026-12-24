@@ -5,8 +5,7 @@ use axum::{
 };
 use chrono::NaiveDate;
 use sdq_model::{
-    Assessor, DemographicFilter, ReportingPeriod, SdqProgressSummary, SdqSubmission,
-    SdqSubmissionSummary,
+    Assessor, DemographicFilter, SdqProgressSummary, SdqSubmission, SdqSubmissionSummary,
 };
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -15,18 +14,6 @@ use crate::{
     api_error::AppError::{self},
     build_api::AppState,
 };
-
-async fn get_reporting_periods(
-    state: State<AppState>,
-    Path(client_id): Path<Uuid>,
-) -> Result<Json<Vec<ReportingPeriod>>, AppError> {
-    state
-        .sdq_service
-        .get_reporting_periods(&client_id)
-        .await
-        .map(Json)
-        .map_err(|e| AppError::Sdq(e))
-}
 
 async fn get_submission(
     state: State<AppState>,
@@ -132,7 +119,6 @@ async fn query_sdq_progress(
 
 pub fn build_sdq_api() -> Router<AppState> {
     return Router::new()
-        .route("/{client_id}/reportingPeriods", get(get_reporting_periods))
         .route("/{period_id}/{assessor}", get(get_submission))
         .route(
             "/{period_id}/{assessor}/summary",

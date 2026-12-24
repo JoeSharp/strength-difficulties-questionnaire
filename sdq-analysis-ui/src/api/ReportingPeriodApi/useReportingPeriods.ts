@@ -1,19 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import useInProgressContext from "@/context/InProgressContext";
 import useAppNotificationContext from "@/context/AppNotificationContext";
-import { BASE_SDQ_URL, type ReportingPeriod } from "./sdqApi";
+import {
+  BASE_REPORTING_PERIOD_URL,
+  type ReportingPeriod,
+} from "./reportingPeriodApi";
 
-function useSdqReportingPeriods(clientId: string) {
+function useReportingPeriods(clientId: string) {
   const { addMessage } = useAppNotificationContext();
   const { beginJob, endJob } = useInProgressContext();
+
   return useQuery<ReportingPeriod[]>({
-    queryKey: ["sdqReportingPeriods", clientId],
+    queryKey: ["reportingPeriods", clientId],
     queryFn: async () => {
-      const jobId = beginJob("Querying SDQ summaries");
+      const jobId = beginJob("Querying reporting periods");
 
       try {
         const response = await fetch(
-          `${BASE_SDQ_URL}/${clientId}/reportingPeriods`,
+          `${BASE_REPORTING_PERIOD_URL}/forClient/${clientId}`,
           {
             method: "GET",
             headers: { "Content-Type": "application/json" },
@@ -24,7 +28,7 @@ function useSdqReportingPeriods(clientId: string) {
           addMessage(
             "danger",
             response.status,
-            "Failed to query SDQ summaries: " + response.statusText,
+            "Failed to query reporting periods: " + response.statusText,
           );
           throw new Error("Network response was not ok");
         }
@@ -37,4 +41,4 @@ function useSdqReportingPeriods(clientId: string) {
   });
 }
 
-export default useSdqReportingPeriods;
+export default useReportingPeriods;

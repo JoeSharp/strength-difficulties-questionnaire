@@ -1,9 +1,8 @@
-use crate::reporting_period_service::ReportingPeriodSqlRow;
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use sdq_model::{
-    Assessor, Category, DemographicField, DemographicFilter, Posture, Progress, ReportingPeriod,
-    SdqError, SdqProgressSummary, SdqScore, SdqSubmission, SdqSubmissionSummary, Statement,
+    Assessor, Category, DemographicField, DemographicFilter, Posture, Progress, SdqError,
+    SdqProgressSummary, SdqScore, SdqSubmission, SdqSubmissionSummary, Statement,
 };
 use sdq_service::sdq::SdqService;
 use serde_json::Value;
@@ -158,19 +157,6 @@ impl SdqService for SdqServiceSqlxImpl {
             posture_sub_totals,
             total_difficulties,
         })
-    }
-    async fn get_reporting_periods(
-        &self,
-        client_id: &Uuid,
-    ) -> Result<Vec<ReportingPeriod>, SdqError> {
-        sqlx::query_as::<_, ReportingPeriodSqlRow>(
-            "SELECT period_id, client_id, period_date FROM reporting_period WHERE client_id = $1",
-        )
-        .bind(client_id)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(|e| SdqError::Db(e.to_string()))
-        .map(|rows| rows.into_iter().map(ReportingPeriod::from).collect())
     }
     async fn query_sdq_progress(
         &self,

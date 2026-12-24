@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ClientFile } from "@/api/ClientApi/clientApi";
-import useSdqReportingPeriods from "@/api/SdqApi/useSdqReportingPeriods";
-import type {
-  ReportingPeriod,
-  SdqSubmissionSummary,
-} from "@/api/SdqApi/sdqApi";
+import useReportingPeriods from "@/api/ReportingPeriodApi/useReportingPeriods";
+import type { ReportingPeriod } from "@/api/ReportingPeriodApi/reportingPeriodApi";
+import type { SdqSubmissionSummary } from "@/api/SdqApi/sdqApi";
 import { ASSESSORS, type Assessor } from "@/api/types";
 
 import "./ResponderComparison.scss";
@@ -111,7 +109,7 @@ function ClientComparison({
   secondAssessor: Assessor;
 }) {
   const { data: reportingPeriods, isLoading, error } =
-    useSdqReportingPeriods(clientId);
+    useReportingPeriods(clientId);
   const comparisonQuery = useQuery({
     queryKey: [
       "sdqResponderComparison",

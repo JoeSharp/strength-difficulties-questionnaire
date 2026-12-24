@@ -117,6 +117,7 @@ async fn test_create_and_update_client_through_rest_api() {
     let new_client = json!({
         "codeName": "REST-created client",
         "dateOfBirth": "2015-04-03",
+        "ethnicity": "WHITE_BRITISH",
         "fundingSources": [],
         "interventions": [],
         "disabilityTypes": [],
@@ -179,6 +180,7 @@ async fn test_create_goal_submit_scores_and_get_progress_through_rest_api() {
         .post(format!("{base_url}/client"))
         .json(&json!({
             "codeName": "Goal API client",
+            "ethnicity": "WHITE_BRITISH",
             "fundingSources": [],
             "interventions": [],
             "disabilityTypes": [],
@@ -385,6 +387,100 @@ async fn test_file_7_sdq_progress_through_rest_api() {
         progress["totalDifficulties"],
         json!({"first": 21, "last": 15, "delta": -6})
     );
+
+    let delete_response = client
+        .delete(format!("{base_url}/client/{client_id}"))
+        .send()
+        .await
+        .expect("cleanup request should reach the API");
+    assert!(delete_response.status().is_success());
+    server.abort();
+}
+
+#[tokio::test]
+async fn test_create_and_list_reporting_periods_through_rest_api() {
+    let (base_url, server) = start_test_api().await;
+    let client = reqwest::Client::new();
+    let create_client_response = client
+        .post(format!("{base_url}/client"))
+        .json(&json!({
+            "codeName": "Reporting period API client",
+            "ethnicity": "WHITE_BRITISH",
+            "fundingSources": [],
+            "interventions": [],
+            "disabilityTypes": [],
+            "aces": {}
+        }))
+        .send()
+        .await
+        .expect("client creation request should reach the API");
+    assert!(create_client_response.status().is_success());
+    let created_client: Value = create_client_response
+        .json()
+        .await
+        .expect("client creation response should be JSON");
+    let client_id = created_client["clientId"]
+        .as_str()
+        .expect("created client should have an ID");
+
+    let create_period_response = client
+        .post(format!("{base_url}/reportingPeriod/forClient/{client_id}"))
+        .json(&json!({"period": "2026-09-01"}))
+        .send()
+        .await
+        .expect("reporting period creation request should reach the API");
+    assert_eq!(
+        create_period_response.status(),
+        reqwest::StatusCode::CREATED
+    );
+    let created_period: Value = create_period_response
+        .json()
+        .await
+        .expect("reporting period creation response should be JSON");
+    assert_eq!(created_period["clientId"], client_id);
+    assert!(created_period["periodId"].as_str().is_some());
+    assert_eq!(created_period["period"], "2026-09-01");
+
+    let periods_response = client
+        .get(format!("{base_url}/reportingPeriod/forClient/{client_id}"))
+        .send()
+        .await
+        .expect("reporting periods request should reach the API");
+    assert!(periods_response.status().is_success());
+    let periods: Value = periods_response
+        .json()
+        .await
+        .expect("reporting periods response should be JSON");
+    assert_eq!(periods, json!([created_period]));
+
+    let removed_legacy_route_response = client
+        .get(format!("{base_url}/sdq/{client_id}/reportingPeriods"))
+        .send()
+        .await
+        .expect("removed legacy route request should reach the API");
+    assert!(!removed_legacy_route_response.status().is_success());
+
+    let delete_period_response = client
+        .delete(format!(
+            "{base_url}/reportingPeriod/{}",
+            created_period["periodId"].as_str().unwrap()
+        ))
+        .send()
+        .await
+        .expect("reporting period deletion request should reach the API");
+    assert!(delete_period_response.status().is_success());
+
+    let periods_response = client
+        .get(format!("{base_url}/reportingPeriod/forClient/{client_id}"))
+        .send()
+        .await
+        .expect("reporting periods request should reach the API");
+    assert!(periods_response.status().is_success());
+    let periods: Value = periods_response
+        .json()
+        .await
+        .expect("reporting periods response should be JSON");
+    assert_eq!(periods, json!([]));
 
     let delete_response = client
         .delete(format!("{base_url}/client/{client_id}"))
