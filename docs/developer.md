@@ -68,7 +68,7 @@ Both aspects sit on top of the same database. The creation of that database is a
 A container that uses Flyway to build the database from versioned SQL migrations.
 The `DB_MODULE` variable in `.env` selects the migration project used by both Docker Compose files.
 
-### sdq-analysis-api-rust
+### sdq-analysis-api
 
 A completely rewrite of the analysis API. Originally I used Java & Spring Boot since that's what I work with on client projects, then I noticed just how greedy the containers were.
 The rust implementation takes a fraction (something like 2%) of the container size, and running memory footprint. So once this implementation is complete, the java one is now deprecated.

@@ -14,12 +14,12 @@ COPY ${ANALYSIS_UI_MODULE}/ .
 RUN npm run build
 
 FROM rust:${RUST_VERSION}-alpine3.22 AS rust-builder
-ARG APP_NAME=sdq-analysis-api-rust
+ARG APP_NAME=sdq-analysis-api
 WORKDIR /app
 
 RUN apk add --no-cache clang lld musl-dev git
 
-RUN --mount=type=bind,source=sdq-analysis-api-rust,target=/src \
+RUN --mount=type=bind,source=sdq-analysis-api,target=/src \
     --mount=type=cache,target=/app/target \
     --mount=type=cache,target=/usr/local/cargo/git/db \
     --mount=type=cache,target=/usr/local/cargo/registry \

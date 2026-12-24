@@ -2,7 +2,7 @@
 
 ## Repository shape
 
-- `sdq-analysis-api-rust/` is the Axum/Tokio analysis API. Its Cargo workspace groups domain types and service ports under `domain/`, inbound/outbound adapters under `adapters/`, and application wiring in `app/`.
+- `sdq-analysis-api/` is the Axum/Tokio analysis API. Its Cargo workspace groups domain types and service ports under `domain/`, inbound/outbound adapters under `adapters/`, and application wiring in `app/`.
 - `sdq-analysis-ui/` is the React + TypeScript + Vite UI for bulk spreadsheet analysis.
 - `sdq-submission-api-go/` is a Go workspace for the submission API, split across `app`, `domain`, `adapters/db`, and `adapters/rest_api`.
 - `sdq-submission-ui/` is the React + TypeScript + Vite submission UI.
@@ -32,18 +32,18 @@ Rust analysis API:
 
 ```bash
 # Run all Rust workspace tests
-cargo test --manifest-path sdq-analysis-api-rust/Cargo.toml --workspace
+cargo test --manifest-path sdq-analysis-api/Cargo.toml --workspace
 
 # Run the app tests through the repository task
 just test-analysis-api
 
 # Run one database-backed integration test
-cargo test --manifest-path sdq-analysis-api-rust/Cargo.toml \
-  -p sdq-analysis-api-rust --test test_client_service \
+cargo test --manifest-path sdq-analysis-api/Cargo.toml \
+  -p sdq-analysis-api --test test_client_service \
   test_file_7_sdq_progress_through_rest_api
 
 # Check formatting
-cargo fmt --manifest-path sdq-analysis-api-rust/Cargo.toml --all -- --check
+cargo fmt --manifest-path sdq-analysis-api/Cargo.toml --all -- --check
 ```
 
 The Rust integration tests require a migrated test database and `SDQ_TEST_DATABASE_URL`. `just run-tests` starts test dependencies and runs app tests. `just docker-run-test-deps` recreates the test database and removes its Docker volume first.

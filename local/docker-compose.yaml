@@ -20,13 +20,13 @@ services:
       sdq-db-migration:
         condition: service_completed_successfully
 
-  sdq-analysis-api-rust:
+  sdq-analysis-api:
     build:
       context: ..
       dockerfile: Dockerfile.analysis
       target: rust
-    image: ${ANALYSIS_API_MODULE_RUST}
-    container_name: ${ANALYSIS_API_MODULE_RUST}
+    image: ${ANALYSIS_API_MODULE}
+    container_name: ${ANALYSIS_API_MODULE}
     networks:
       - sdq
     profiles:
