@@ -1,0 +1,18 @@
+info:
+  name: Search clients
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/client/search"
+  body:
+    type: json
+    data: |-
+      {
+        "partialName": "Bruno",
+        "filters": []
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

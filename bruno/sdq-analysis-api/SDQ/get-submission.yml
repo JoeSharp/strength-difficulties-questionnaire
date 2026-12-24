@@ -1,0 +1,11 @@
+info:
+  name: Get SDQ submission
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/sdq/{{periodId}}/School"
+  auth:
+    type: none
+settings:
+  encodeUrl: true

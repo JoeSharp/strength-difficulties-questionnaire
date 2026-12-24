@@ -1,0 +1,16 @@
+info:
+  name: Upload workbook
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/upload"
+  body:
+    type: multipart-form
+  auth:
+    type: none
+docs: |-
+  In Bruno's Body tab, add a multipart file field named `file` and select an
+  example workbook from `example-spreadsheets/`.
+settings:
+  encodeUrl: true

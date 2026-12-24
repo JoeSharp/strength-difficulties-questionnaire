@@ -1,0 +1,47 @@
+info:
+  name: Record SDQ response
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/sdq/{{periodId}}/School"
+  body:
+    type: json
+    data: |-
+      {
+        "scores": [
+          {"statement": "CONSIDERATE", "score": 0},
+          {"statement": "RESTLESS", "score": 1},
+          {"statement": "COMPLAINS_ACHES", "score": 0},
+          {"statement": "SHARES_READILY", "score": 2},
+          {"statement": "TEMPER", "score": 0},
+          {"statement": "SOLITARY", "score": 0},
+          {"statement": "OBEDIENT", "score": 2},
+          {"statement": "WORRIES", "score": 1},
+          {"statement": "HELPFUL", "score": 2},
+          {"statement": "FIDGETING", "score": 1},
+          {"statement": "ONE_GOOD_FRIEND", "score": 2},
+          {"statement": "FIGHTS", "score": 0},
+          {"statement": "UNHAPPY", "score": 0},
+          {"statement": "LIKED_BY_OTHERS", "score": 2},
+          {"statement": "DISTRACTED", "score": 1},
+          {"statement": "NERVOUS", "score": 0},
+          {"statement": "KIND_TO_YOUNGER", "score": 2},
+          {"statement": "LIES", "score": 0},
+          {"statement": "PICKED_ON", "score": 0},
+          {"statement": "VOLUNTEERS", "score": 1},
+          {"statement": "THINKS_THROUGH", "score": 2},
+          {"statement": "STEALS", "score": 0},
+          {"statement": "GETS_ON_ADULTS_BETTER", "score": 0},
+          {"statement": "FEARS", "score": 0},
+          {"statement": "ATTENTION", "score": 2}
+        ]
+      }
+  auth:
+    type: none
+docs: |-
+  The reporting period UUID identifies the client and the assessor's submission.
+  Submit one score for each statement key. Score values should follow the SDQ
+  scoring conventions used by the application.
+settings:
+  encodeUrl: true

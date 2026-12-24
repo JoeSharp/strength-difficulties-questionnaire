@@ -1,0 +1,30 @@
+info:
+  name: Create client
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/client"
+  body:
+    type: json
+    data: |-
+      {
+        "codeName": "Bruno example client",
+        "dateOfBirth": "2015-04-03",
+        "ethnicity": "WHITE_BRITISH",
+        "fundingSources": [],
+        "interventions": [],
+        "disabilityTypes": [],
+        "aces": {}
+      }
+  auth:
+    type: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status >= 200 && res.status < 300 && res.body.clientId) {
+          bru.setVar("clientId", res.body.clientId);
+        }
+settings:
+  encodeUrl: true

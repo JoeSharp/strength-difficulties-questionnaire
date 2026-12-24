@@ -1,0 +1,20 @@
+info:
+  name: Query SDQ progress
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/sdq/query/progress"
+  body:
+    type: json
+    data: |-
+      {
+        "assessors": ["School"],
+        "filters": [],
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

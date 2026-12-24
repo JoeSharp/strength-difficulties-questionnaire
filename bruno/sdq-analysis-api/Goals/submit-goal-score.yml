@@ -1,0 +1,20 @@
+info:
+  name: Submit goal score
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{baseUrl}}/goal/score"
+  body:
+    type: json
+    data: |-
+      {
+        "gboId": "{{goalId}}",
+        "period": "2026-09-01",
+        "assessor": "School",
+        "score": 5
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

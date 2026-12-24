@@ -1,0 +1,24 @@
+info:
+  name: Update client
+  type: http
+  seq: 3
+http:
+  method: PUT
+  url: "{{baseUrl}}/client"
+  body:
+    type: json
+    data: |-
+      {
+        "clientId": "{{clientId}}",
+        "codeName": "Updated Bruno example client",
+        "dateOfBirth": "2015-04-03",
+        "ethnicity": "WHITE_BRITISH",
+        "fundingSources": [],
+        "interventions": [],
+        "disabilityTypes": [],
+        "aces": {}
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

@@ -1,0 +1,20 @@
+info:
+  name: Query SDQ summaries
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{baseUrl}}/sdq/query"
+  body:
+    type: json
+    data: |-
+      {
+        "assessors": ["School"],
+        "filters": [],
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

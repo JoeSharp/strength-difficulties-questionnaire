@@ -1,0 +1,11 @@
+info:
+  name: Get client by ID
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: "{{baseUrl}}/client/{{clientId}}"
+  auth:
+    type: none
+settings:
+  encodeUrl: true

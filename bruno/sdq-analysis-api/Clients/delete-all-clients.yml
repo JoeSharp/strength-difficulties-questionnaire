@@ -1,0 +1,13 @@
+info:
+  name: Delete all clients
+  type: http
+  seq: 6
+http:
+  method: DELETE
+  url: "{{baseUrl}}/client"
+  auth:
+    type: none
+docs: |-
+  Destructive: removes all clients and associated data. Use with care.
+settings:
+  encodeUrl: true

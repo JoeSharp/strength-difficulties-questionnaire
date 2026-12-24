@@ -1,0 +1,26 @@
+name: Local
+variables:
+  - name: baseUrl
+    value: http://localhost:8080/api
+    enabled: true
+    secret: false
+    type: text
+    description: Analysis API base URL when running the local Docker stack
+  - name: clientId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+    description: Set automatically after Create client
+  - name: goalId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+    description: Set automatically after Create goal for client
+  - name: periodId
+    value: ""
+    enabled: true
+    secret: false
+    type: text
+    description: Set automatically after Create reporting period

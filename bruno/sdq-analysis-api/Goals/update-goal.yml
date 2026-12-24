@@ -1,0 +1,20 @@
+info:
+  name: Update goal
+  type: http
+  seq: 7
+http:
+  method: PUT
+  url: "{{baseUrl}}/goal"
+  body:
+    type: json
+    data: |-
+      {
+        "clientId": "{{clientId}}",
+        "goalId": "{{goalId}}",
+        "type": "EMOTIONAL",
+        "description": "Updated goal description"
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

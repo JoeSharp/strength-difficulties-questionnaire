@@ -1,0 +1,22 @@
+info:
+  name: Query goals with progress
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/goal/query"
+  body:
+    type: json
+    data: |-
+      {
+        "assessors": ["School"],
+        "filters": [],
+        "minProgress": 0,
+        "goalTypes": ["EMOTIONAL"],
+        "from": "2026-01-01",
+        "to": "2026-12-31"
+      }
+  auth:
+    type: none
+settings:
+  encodeUrl: true

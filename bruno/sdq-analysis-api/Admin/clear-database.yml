@@ -1,0 +1,14 @@
+info:
+  name: Clear all client data
+  type: http
+  seq: 1
+http:
+  method: DELETE
+  url: "{{baseUrl}}/admin"
+  auth:
+    type: none
+docs: |-
+  Destructive: clears all client data. Use only against a disposable local
+  database.
+settings:
+  encodeUrl: true

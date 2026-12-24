@@ -1,0 +1,13 @@
+info:
+  name: Delete client
+  type: http
+  seq: 5
+http:
+  method: DELETE
+  url: "{{baseUrl}}/client/{{clientId}}"
+  auth:
+    type: none
+docs: |-
+  Deletes this client and associated data through database cascades.
+settings:
+  encodeUrl: true
