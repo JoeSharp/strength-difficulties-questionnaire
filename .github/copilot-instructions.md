@@ -2,7 +2,7 @@
 
 ## Repository shape
 
-- `sdq-analysis-api-rust/` is the Axum/Tokio analysis API. Its Cargo workspace separates the application wiring (`app`), HTTP routes (`api`), service traits (`service`), PostgreSQL implementations (`db`), domain/DTO types (`model`), and Excel parsing (`xslx`).
+- `sdq-analysis-api-rust/` is the Axum/Tokio analysis API. Its Cargo workspace groups domain types and service ports under `domain/`, inbound/outbound adapters under `adapters/`, and application wiring in `app/`.
 - `sdq-analysis-ui/` is the React + TypeScript + Vite UI for bulk spreadsheet analysis.
 - `sdq-submission-api-go/` is a Go workspace for the submission API, split across `app`, `domain`, `adapters/db`, and `adapters/rest_api`.
 - `sdq-submission-ui/` is the React + TypeScript + Vite submission UI.
@@ -78,7 +78,7 @@ npm run lint --prefix sdq-submission-ui
 
 ## Architecture and operational conventions
 
-- `app` constructs the Rust services and Axum router. The API layer delegates to service traits; PostgreSQL access stays in `db`. Keep new code in the existing layer rather than putting SQL in route handlers.
+- `app` is the Rust composition root. `domain/model` owns domain types, `domain/service` defines ports, and `adapters/api`, `adapters/db`, and `adapters/xslx` implement inbound/outbound adapters. Keep dependencies pointing inward: domain code must not depend on adapters.
 - Rust startup loads ordered SDQ statements and categories from PostgreSQL into `StatementService`, then shares that cache with the API and Excel parser. SDQ workbook rows are interpreted positionally against this database order; do not identify statements by matching workbook text.
 - Excel upload parsing extracts client, GBO, and SDQ data; the upload service persists the parsed result. Use `example-spreadsheets/` for parser and integration fixtures.
 - Schema and reference-data changes belong in `sdq-database-flyway`. The Rust and Go services rely on those migrations for the shared database.

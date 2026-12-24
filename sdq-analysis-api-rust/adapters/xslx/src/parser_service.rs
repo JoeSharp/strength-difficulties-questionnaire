@@ -94,7 +94,7 @@ mod tests {
 
     fn parse_example_workbook(filename: &str) -> ParsedFile {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../example-spreadsheets")
+            .join("../../../example-spreadsheets")
             .join(filename);
         let data = std::fs::read(path).expect("example workbook should be readable");
 

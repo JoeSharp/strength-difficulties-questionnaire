@@ -1,3 +1,10 @@
 [workspace]
-members = ["app", "db", "model", "service", "api", "xslx"]
+members = [
+    "app",
+    "domain/model",
+    "domain/service",
+    "adapters/api",
+    "adapters/db",
+    "adapters/xslx",
+]
 resolver = "3"
