@@ -1,6 +1,7 @@
 [workspace]
 members = [
-    "app",
+    "app/rest-api",
+    "app/mcp-server",
     "domain/model",
     "domain/service",
     "adapters/api",

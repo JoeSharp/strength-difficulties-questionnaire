@@ -2,7 +2,7 @@ name: sdq
 services:
 
   sdq-submission-app:
-    build: 
+    build:
       context: ..
       dockerfile: Dockerfile.submission
     image: ${SUBMISSION_API_MODULE}
@@ -24,9 +24,9 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile.analysis
-      target: rust
-    image: ${ANALYSIS_API_MODULE}
-    container_name: ${ANALYSIS_API_MODULE}
+      target: rest-api
+    image: ${ANALYSIS_REST_API_IMAGE}
+    container_name: ${ANALYSIS_REST_API_IMAGE}
     networks:
       - sdq
     profiles:
@@ -42,6 +42,18 @@ services:
     depends_on:
       sdq-db-migration:
         condition: service_completed_successfully
+
+  sdq-analysis-mcp-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile.analysis
+      target: mcp-server
+    image: ${ANALYSIS_MCP_SERVER_IMAGE}
+    container_name: ${ANALYSIS_MCP_SERVER_IMAGE}
+    networks:
+      - sdq
+    profiles:
+      - analysis-app-mcp
 
   sdq-db-migration:
     build:

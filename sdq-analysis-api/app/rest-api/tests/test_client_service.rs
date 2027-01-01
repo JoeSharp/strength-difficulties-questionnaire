@@ -53,7 +53,7 @@ async fn start_test_api() -> (String, tokio::task::JoinHandle<()>) {
 
 async fn upload_workbook(client: &reqwest::Client, base_url: &str, filename: &str) -> String {
     let workbook_path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../example-spreadsheets")
+        .join("../../../example-spreadsheets")
         .join(filename);
     let workbook = std::fs::read(workbook_path).expect("example workbook should be readable");
     let response = client

@@ -4,6 +4,8 @@ APPLICATION_NAME := env_var("APPLICATION_NAME")
 DB_MODULE := env_var("DB_MODULE")
 SUBMISSION_API_MODULE := env_var("SUBMISSION_API_MODULE")
 ANALYSIS_API_MODULE := env_var("ANALYSIS_API_MODULE")
+ANALYSIS_REST_API_IMAGE := env_var("ANALYSIS_REST_API_IMAGE")
+ANALYSIS_MCP_SERVER_IMAGE := env_var("ANALYSIS_MCP_SERVER_IMAGE")
 ANALYSIS_UI_MODULE := env_var("ANALYSIS_UI_MODULE")
 SUBMISSION_UI_MODULE := env_var("SUBMISSION_UI_MODULE")
 SDQ_DATABASE_NAME := env_var("SDQ_DATABASE_NAME")
@@ -53,13 +55,13 @@ run-submission-api:
 run-submission-api-build-ui: build-submission-ui run-submission-api
 
 build-analysis-api:
-    cargo build --manifest-path {{ ANALYSIS_API_MODULE }}/app/Cargo.toml
+    cargo build --manifest-path {{ ANALYSIS_API_MODULE }}/app/rest-api/Cargo.toml
 
 dependencies-analysis-api:
     cargo outdated --workspace --manifest-path {{ ANALYSIS_API_MODULE }}/Cargo.toml
 
 build-submission-api:
-    cd {{ SUBMISSION_API_MODULE }} && go build -o dist/sdq-submission-api-go ./app
+    cd {{ SUBMISSION_API_MODULE }} && go build -o dist/sdq-submission-api-go ./app/rest-api
 
 # Runs the analysis UI in hot reloading mode.
 run-analysis-ui-dev:
@@ -73,17 +75,17 @@ run-submission-ui: install-submission-ui
 
 # Run the backend unit tests
 test-analysis-api:
-    cargo test --manifest-path sdq-analysis-api/app/Cargo.toml
+    cargo test --manifest-path sdq-analysis-api/app/rest-api/Cargo.toml
 
 # Run the dependencies required by unit tests
 # Always clean them out first
 docker-run-test-deps:
     docker compose -f local/docker-compose.test.yaml down --volumes
-    docker compose -f local/docker-compose.test.yaml up --build --wait
+    docker compose -f local/docker-compose.test.yaml up --build --wait -d
 
 # Run the unit tests, which depends on us running containers
 run-tests: docker-run-test-deps
-    cargo test --manifest-path sdq-analysis-api/app/Cargo.toml
+    cargo test --manifest-path sdq-analysis-api/app/rest-api/Cargo.toml
 
 # Run the app images as they are
 docker-run-app-no-build:
@@ -112,7 +114,8 @@ docker-stop-test:
 docker-stop-all: docker-stop docker-stop-test
 
 docker-build-analysis-app:
-    docker build -t {{ ANALYSIS_API_MODULE }} -f Dockerfile.analysis .
+    docker build --target rest-api -t {{ ANALYSIS_REST_API_IMAGE }} -f Dockerfile.analysis .
+    docker build --target mcp-server -t {{ ANALYSIS_MCP_SERVER_IMAGE }} -f Dockerfile.analysis .
 
 docker-build-submission-app:
     docker build -t {{ SUBMISSION_API_MODULE }} -f Dockerfile.submission .

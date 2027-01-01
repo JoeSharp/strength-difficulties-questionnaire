@@ -13,9 +13,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 COPY ${ANALYSIS_UI_MODULE}/ .
 RUN npm run build
 
-# Build the rust application
+# Build the rust applications
 FROM rust:${RUST_VERSION}-alpine3.22 AS rust-builder
-ARG APP_NAME=sdq-analysis-api
 WORKDIR /app
 
 RUN apk add --no-cache clang lld musl-dev git
@@ -27,14 +26,20 @@ RUN --mount=type=bind,source=sdq-analysis-api,target=/src \
     cd /src && \
     export CARGO_TARGET_DIR=/app/target && \
     cargo build --locked --release && \
-    cp /app/target/release/$APP_NAME /bin/server
+    cp /app/target/release/sdq-analysis-api /bin/sdq-analysis-api && \
+    cp /app/target/release/sdq-analysis-mcp /bin/sdq-analysis-mcp
 
 # Build the leanest image to host the rust application
-FROM scratch AS rust
-COPY --from=rust-builder /bin/server /bin/
+FROM scratch AS rest-api
+COPY --from=rust-builder /bin/sdq-analysis-api /bin/server
 COPY --from=ui-builder /ui/dist /dist
 
 ENV ROCKET_ADDRESS=0.0.0.0
 ENV ANALYSIS_UI_RESOURCES_DIR=/dist
 EXPOSE 3000
+CMD ["/bin/server"]
+
+# Build the leanest image to host the MCP server
+FROM scratch AS mcp-server
+COPY --from=rust-builder /bin/sdq-analysis-mcp /bin/server
 CMD ["/bin/server"]
